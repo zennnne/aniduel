@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolFailure } from '../../anilyze/load.ts'
 import type { TasteCard, TasteCardLoad } from '../loadTasteCard.ts'
+import type { Style } from '../style.ts'
 import type { TasteTitle } from '../types.ts'
 import { tasteView, type TasteViewInput } from './tasteView.ts'
 
@@ -33,9 +34,33 @@ function title(mediaId: number, english: string | null, cover: string | null = `
   }
 }
 
+const style: Style = {
+  signature: title(7, 'Signature Show'),
+  scoring: 'A bit stricter than the crowd',
+  decides: { heading: 'Decides fast', value: 'Drops by episode 2' },
+  guilty: [title(8, 'Low One'), title(9, null)],
+}
+
 function made(card: Partial<TasteCard> = {}): TasteCardLoad {
-  const result: TasteCard = { userName: 'Friend', avatar: 'https://avatar', top3: [], counted: [], scoredCount: 200, expectation: null, taste: null, bestFit: null }
+  const result: TasteCard = {
+    userName: 'Friend',
+    avatar: 'https://avatar',
+    top3: [],
+    counted: [],
+    scoredCount: 200,
+    expectation: { titles: [], intercept: 0, slope: 1, franchises: 0, spread: 1 },
+    taste: null,
+    bestFit: null,
+    title: { title: 'The Hard-to-Please Comfy Soul', line: 'Few shows earn your top scores; the cosy, gentle ones win you over.' },
+    style,
+  }
   return { ok: true, result: { ...result, ...card } }
+}
+
+const cardOfLoad = (result: TasteCardLoad) => {
+  const { screen } = view(loaded(result))
+  if (screen.kind !== 'card') throw new Error(`expected a card, got ${screen.kind}`)
+  return screen.card
 }
 
 const loaded = (result: TasteCardLoad, userName = 'Friend') => ({ load: { kind: 'loaded', userName, loaded: result } as const })
@@ -118,9 +143,17 @@ describe('when it cannot make a card', () => {
 })
 
 describe('the card', () => {
-  it('has the user’s name as AniList writes it, their avatar and, for now, the fallback Title', () => {
+  it('has the user’s name as AniList writes it, their avatar, and the Title with its thin sentence', () => {
     const { screen } = view({ search: '?user=friend', ...loaded(made(), 'friend') })
-    expect(screen).toMatchObject({ kind: 'card', card: { userName: 'Friend', avatar: 'https://avatar', title: 'The Steady Watcher', titleLine: null } })
+    expect(screen).toMatchObject({
+      kind: 'card',
+      card: {
+        userName: 'Friend',
+        avatar: 'https://avatar',
+        title: 'The Hard-to-Please Comfy Soul',
+        titleLine: 'Few shows earn your top scores; the cosy, gentle ones win you over.',
+      },
+    })
   })
 
   it('pins the Top 3 1, 2, 3 by English title, romaji where there is none, with their covers', () => {
@@ -133,23 +166,15 @@ describe('the card', () => {
     ])
   })
 
-  const cardOf = (result: TasteCardLoad) => {
-    const { screen } = view(loaded(result))
-    if (screen.kind !== 'card') throw new Error(`expected a card, got ${screen.kind}`)
-    return screen.card
-  }
   const chip = (name: string, gap: number) => ({ kind: 'tag' as const, name, gap, z: 3, franchises: 9 })
   const fit = { groups: [{ kind: 'format' as const, value: 'MOVIE', words: 'Movies', gap: 9, z: 3, franchises: 9 }], words: 'Movies & originals' }
 
-  it('frames the boxes and Style items still to come, with what each measures', () => {
-    const card = cardOf(made())
-    expect(card.boxes.map((box) => box.heading)).toEqual(['Favourite crew', 'Versus the hype'])
-    expect(card.style.map((item) => item.heading)).toEqual(['Signature', 'Scoring', 'Decides fast', 'Guilty pleasures'])
-    expect(card.style.every((item) => item.line && item.value === null)).toBe(true)
+  it('frames the boxes still to come, with what each measures', () => {
+    expect(cardOfLoad(made()).boxes.map((box) => box.heading)).toEqual(['Favourite crew', 'Versus the hype'])
   })
 
   it('shows Taste beyond expectation’s chips above and below, by name only, first on the card', () => {
-    const card = cardOf(made({ taste: { above: [chip('Denpa', 12), chip('Yuri', 9)], below: [chip('Gore', -8)] } }))
+    const card = cardOfLoad(made({ taste: { above: [chip('Denpa', 12), chip('Yuri', 9)], below: [chip('Gore', -8)] } }))
     expect(card.boxes[0]).toEqual({
       name: 'taste',
       heading: 'Taste beyond expectation',
@@ -158,9 +183,38 @@ describe('the card', () => {
     })
   })
 
-  it('shows Best fit in plain words, last in the Style panel', () => {
-    const card = cardOf(made({ bestFit: fit }))
-    expect(card.style.at(-1)).toEqual({ heading: 'Best fit', line: 'Kinds of show that suit you best', value: 'Movies & originals' })
+  it('fills the Style items, each with what it measures, and Best fit in plain words last', () => {
+    expect(cardOfLoad(made({ bestFit: fit })).style).toEqual([
+      { heading: 'Signature', line: 'The show you rate furthest above what AniList predicts', value: 'Signature Show' },
+      { heading: 'Scoring', line: 'How your scores compare with other AniList users', value: 'A bit stricter than the crowd' },
+      { heading: 'Decides fast', line: 'How soon you drop a show that isn’t working for you', value: 'Drops by episode 2' },
+      { heading: 'Guilty pleasures', line: 'Shows most people rate low that you love', value: 'Low One · Romaji 9' },
+      { heading: 'Best fit', line: 'Kinds of show that suit you best', value: 'Movies & originals' },
+    ])
+  })
+
+  it('leaves Best fit off when nothing stands out', () => {
+    expect(cardOfLoad(made()).style.map((item) => item.heading)).not.toContain('Best fit')
+  })
+
+  it('heads the drops item by what it found, keeping its thin line', () => {
+    const card = cardOfLoad(made({ style: { ...style, decides: { heading: 'Sees it through', value: 'Finished everything' } } }))
+    expect(card.style[2]).toEqual({ heading: 'Sees it through', line: 'How soon you drop a show that isn’t working for you', value: 'Finished everything' })
+  })
+
+  it('leaves off a Signature it couldn’t name', () => {
+    const card = cardOfLoad(made({ style: { ...style, signature: null } }))
+    expect(card.style.map((item) => item.heading)).toEqual(['Scoring', 'Decides fast', 'Guilty pleasures'])
+  })
+
+  it('says there are no Guilty pleasures only on a list big enough to have some, and leaves the item off otherwise', () => {
+    const many = Array.from({ length: 150 }, (_, i) => title(100 + i, null))
+    expect(cardOfLoad(made({ counted: many, style: { ...style, guilty: [] } })).style[3]).toMatchObject({
+      heading: 'Guilty pleasures',
+      value: 'None: you skip what the crowd skips',
+    })
+    const few = cardOfLoad(made({ counted: many.slice(1), style: { ...style, guilty: [] } }))
+    expect(few.style.map((item) => item.heading)).not.toContain('Guilty pleasures')
   })
 })
 

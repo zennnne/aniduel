@@ -132,10 +132,9 @@ describe('Expectation and Gap', () => {
     expect(above(card)).not.toContain('Mecha')
   })
 
-  it('has no Expectation, and so no Gap-based boxes, when the scores take fewer than three values', async () => {
+  it('has no Expectation, and so no card, when the scores take fewer than three values (#106: too few scored)', async () => {
     const flat = Array.from({ length: 30 }, (_, i) => entry(i + 1, { score: i % 2 ? 100 : 90, meanScore: meanOf(i), tags: ['Iyashikei'] }))
-    const card = await cardOf(flat)
-    expect(card).toMatchObject({ expectation: null, taste: null, bestFit: null })
+    await expect(cardOf(flat)).rejects.toThrow('expected a card, got too-few-scored')
   })
 })
 
