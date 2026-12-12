@@ -207,15 +207,15 @@ describe('loadTasteCard: Favourite crew', () => {
     expect(twice.crew).toEqual(once.crew)
   })
 
-  it('needs 4 Franchises: a sequel is the same Franchise', async () => {
+  it('needs 3 Franchises: a sequel is the same Franchise', async () => {
+    const two = await load(crewList((i) => (i <= 2 ? [{ ...ikuhara, role: 'Director' }] : [])))
+    expect(two.crew).toEqual([])
+    const threeWithSequel = crewList((i) => (i <= 3 ? [{ ...ikuhara, role: 'Director' }] : []))
+    const sequel = threeWithSequel[2] as ReturnType<typeof entry>
+    sequel.media.relations.edges.push({ relationType: 'PREQUEL', node: { id: 2 } })
+    expect((await load(threeWithSequel)).crew).toEqual([])
     const three = await load(crewList((i) => (i <= 3 ? [{ ...ikuhara, role: 'Director' }] : [])))
-    expect(three.crew).toEqual([])
-    const fourWithSequel = crewList((i) => (i <= 4 ? [{ ...ikuhara, role: 'Director' }] : []))
-    const sequel = fourWithSequel[3] as ReturnType<typeof entry>
-    sequel.media.relations.edges.push({ relationType: 'PREQUEL', node: { id: 3 } })
-    expect((await load(fourWithSequel)).crew).toEqual([])
-    const four = await load(crewList((i) => (i <= 4 ? [{ ...ikuhara, role: 'Director' }] : [])))
-    expect(four.crew).toMatchObject([{ name: 'Kunihiko Ikuhara', franchises: 4 }])
+    expect(three.crew).toMatchObject([{ name: 'Kunihiko Ikuhara', franchises: 3 }])
   })
 
   it('needs shows clearly above Expectation, not just above', async () => {

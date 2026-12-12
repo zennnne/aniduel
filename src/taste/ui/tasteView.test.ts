@@ -179,15 +179,15 @@ describe('the card', () => {
     const card = cardOfLoad(made({ taste: { above: [chip('Denpa', 12), chip('Yuri', 9)], below: [chip('Gore', -8)] } }))
     expect(card.boxes[0]).toEqual({
       name: 'taste',
-      heading: 'Taste beyond expectation',
-      line: 'Scored above or below what AniList fans predict',
+      heading: 'Your taste',
+      line: 'Solid: you rate higher than AniList · dashed: lower',
       chips: { above: ['Denpa', 'Yuri'], below: ['Gore'] },
     })
   })
 
   it('fills the Style items, each with what it measures, and Best fit in plain words last', () => {
     expect(cardOfLoad(made({ bestFit: fit })).style).toEqual([
-      { heading: 'Signature', line: 'The show you rate furthest above what AniList predicts', value: 'Signature Show' },
+      { heading: 'Signature', line: 'The show you rate furthest above AniList’s average', value: 'Signature Show' },
       { heading: 'Scoring', line: 'How your scores compare with other AniList users', value: 'A bit stricter than the crowd' },
       { heading: 'Decides fast', line: 'How soon you drop a show that isn’t working for you', value: 'Drops by episode 2' },
       { heading: 'Guilty pleasures', line: 'Shows most people rate low that you love', value: 'Low One · Romaji 9' },
@@ -231,7 +231,7 @@ describe('Favourite crew and Versus the hype', () => {
 
   it('shows both after Taste beyond expectation, each with what it measures', () => {
     expect(boxes({ crew: [...crew], hype }).map(({ name, heading, line }) => ({ name, heading, line }))).toEqual([
-      { name: 'taste', heading: 'Taste beyond expectation', line: 'Scored above or below what AniList fans predict' },
+      { name: 'taste', heading: 'Your taste', line: 'Solid: you rate higher than AniList · dashed: lower' },
       { name: 'crew', heading: 'Favourite crew', line: 'The people behind the shows you rate highest' },
       { name: 'hype', heading: 'Versus the hype', line: 'How much a show’s popularity moves your score' },
     ])

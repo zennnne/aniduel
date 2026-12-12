@@ -135,7 +135,7 @@ function Crew({ crew }: { crew: CrewMember[] }) {
   )
 }
 
-/** Versus the hype: the band's label and line on the left; the meter, its two ends and the Least liked hit on the right. */
+/** Versus the hype: the band's label and line on the left; the meter, its two ends and the Hit that didn’t click on the right. */
 function Hype({ hype }: { hype: HypeMeter }) {
   return (
     <div className="tc-hyr">
@@ -153,7 +153,7 @@ function Hype({ hype }: { hype: HypeMeter }) {
         </div>
         {hype.leastLikedHit && (
           <div className="tc-hit">
-            Least liked hit: <b>{hype.leastLikedHit.name}</b>
+            Hit that didn’t click: <b>{hype.leastLikedHit.name}</b>
           </div>
         )}
       </div>
