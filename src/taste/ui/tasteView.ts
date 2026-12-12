@@ -79,13 +79,13 @@ export type TasteView = {
 }
 
 const BOXES: readonly CardBox[] = [
-  { name: 'taste', heading: 'Taste beyond expectation', line: 'Scored above or below what AniList fans predict' },
+  { name: 'taste', heading: 'Taste beyond expectation', line: 'Tags you rate higher or lower than AniList’s average' },
   { name: 'crew', heading: 'Favourite crew', line: 'The people behind the shows you rate highest' },
   { name: 'hype', heading: 'Versus the hype', line: 'How much a show’s popularity moves your score' },
 ]
 
 const STYLE: readonly Omit<StyleItem, 'value'>[] = [
-  { heading: 'Signature', line: 'The show you rate furthest above what AniList predicts' },
+  { heading: 'Signature', line: 'The show you rate furthest above AniList’s average' },
   { heading: 'Scoring', line: 'How your scores compare with other AniList users' },
   { heading: 'Decides fast', line: 'How soon you drop a show that isn’t working for you' },
   { heading: 'Guilty pleasures', line: 'Shows most people rate low that you love' },

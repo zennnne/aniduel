@@ -221,7 +221,7 @@ The Taste Card's box saying how much a show's popularity moves the user's score 
 _Avoid_: Hipster score, popularity bias
 
 **Least liked hit**:
-The title, among those with at least 150,000 AniList members, that sits furthest below the user's Expectation. Shown in Versus the hype; never a Hentai title.
+The title, among those with at least 150,000 AniList members, that sits furthest below the user's Expectation. Shown in Versus the hype as "Hit that didn't click" (the owner found "Least liked hit" hard to read); never a Hentai title.
 _Avoid_: Overrated pick
 
 **Best fit**:
