@@ -28,6 +28,8 @@ type EntryOptions = {
   /** Ids of the titles this one is a sequel of. */
   sequelOf?: number[]
   format?: string
+  /** Tags at rank 80 in place of the default Iyashikei. */
+  tags?: string[]
 }
 
 // One entry the way AniList's MediaListCollection returns it with Taste Card's fields; `score` on the 10-point scale.
@@ -50,7 +52,14 @@ function entry(mediaId: number, score: number, options: EntryOptions = {}) {
       popularity: 1000,
       genres: options.genres ?? ['Drama'],
       relations: { edges: (options.sequelOf ?? []).map((id) => ({ relationType: 'PREQUEL', node: { id } })) },
-      tags: [{ name: 'Iyashikei', rank: 80, category: 'Theme-Slice of Life', isAdult: false, isMediaSpoiler: false, isGeneralSpoiler: false }],
+      tags: (options.tags ?? ['Iyashikei']).map((name) => ({
+        name,
+        rank: 80,
+        category: 'Theme-Slice of Life',
+        isAdult: false,
+        isMediaSpoiler: false,
+        isGeneralSpoiler: false,
+      })),
       format: options.format ?? 'TV',
       source: 'MANGA',
       staff: { edges: [] },
@@ -349,6 +358,15 @@ describe('loadTasteCard: the Title', () => {
     const { title, bestFit } = await load([...onTheLine(40), ...movies])
     expect(bestFit?.groups[0].value).toBe('MOVIE')
     expect(title).toEqual({ title: 'The Never-Quit Big-Screen Buff', line: 'You see almost everything through; movies bring out your best scores.' })
+  })
+
+  it('leans on a tag that stands out only at the Title’s looser bar when no box found anything', async () => {
+    // Gaps of ±6 around the line, and ten Mecha shows a little above it: not clear enough for a chip.
+    const noisy = Array.from({ length: 40 }, (_, i) => entry(1000 + i, (50 + i + (i % 2 ? 6 : -6)) / 10, { meanScore: 50 + i }))
+    const mecha = Array.from({ length: 10 }, (_, i) => entry(100 + i, (55 + i * 3 + 4) / 10, { meanScore: 55 + i * 3, tags: ['Mecha'] }))
+    const { title, taste, bestFit } = await load([...noisy, ...mecha])
+    expect({ taste, bestFit }).toEqual({ taste: null, bestFit: null })
+    expect(title.title).toBe('The Never-Quit Mecha Pilot')
   })
 
   it('falls back to The Steady Watcher when nothing stands out', async () => {

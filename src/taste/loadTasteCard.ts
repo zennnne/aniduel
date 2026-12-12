@@ -8,7 +8,7 @@ import { rewatchesOf } from '../anilyze/types.ts'
 import { expectationOf, type Expectation } from './expectation.ts'
 import { MIN_COUNTED } from './numbers.ts'
 import { styleOf, type Style } from './style.ts'
-import { bestFit, tasteBeyond, type BestFit, type TasteBox } from './tasteBeyond.ts'
+import { bestFit, leanTags, tasteBeyond, type BestFit, type TasteBox } from './tasteBeyond.ts'
 import { readTasteList } from './tasteGateway.ts'
 import { titleOf, type CardTitle } from './title.ts'
 import type { TasteSession, TasteTitle } from './types.ts'
@@ -84,7 +84,7 @@ export function loadTasteCard(session: TasteSession, userName: string, onProgres
       crew: [],
       above: taste?.above ?? [],
       fit: fit && { key: fit.groups[0].value, z: fit.groups[0].z },
-      lean: [],
+      lean: leanTags(expectation).map((chip) => ({ name: chip.name, mean: chip.gap, z: chip.z })),
     })
     return {
       ok: true,
