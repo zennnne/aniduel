@@ -43,6 +43,9 @@
   opacity: 0.85;
 }
 
+/* The card follows the Pastel prototype's sizes. The height is budgeted so a card with every box and all five Style
+   items still fits 1350: header, Top 3 (296) and the grid (440) are fixed, the Style panel takes what is left, and every
+   line that could run long is cut with an ellipsis rather than pushed into the next part. */
 .tc-card {
   --tc-ink: #21323a;
   --tc-accent: #c2457e;
@@ -52,16 +55,16 @@
   box-sizing: border-box;
   width: 1080px;
   height: 1350px;
-  padding: 56px 60px 40px;
+  padding: 40px 56px 40px;
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: 18px;
   transform-origin: 0 0;
   background: #cfe8f2;
   color: var(--tc-ink);
   font-family: 'Nunito', system-ui, sans-serif;
-  font-size: 26px;
-  line-height: 1.3;
+  font-size: 23px;
+  line-height: 1.25;
   overflow: hidden;
 }
 .tc-card *,
@@ -75,24 +78,42 @@
   font-size: 20px;
   opacity: 0.7;
 }
+.tc-card .tc-sub {
+  margin-top: 3px;
+  font: 400 17px/1.25 'Nunito', system-ui, sans-serif;
+  opacity: 0.72;
+}
+/* One line, cut with an ellipsis. */
+.tc-card .tc-sub,
+.tc-title,
+.tc-chip,
+.tc-crw li,
+.tc-band,
+.tc-hit,
+.tc-si > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
 .tc-hd {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 26px;
 }
 .tc-av {
   flex: none;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
+  width: 128px;
+  height: 128px;
+  border-radius: 40px;
   overflow: hidden;
   display: grid;
   place-items: center;
   background: #fff;
-  border: 6px solid #fff;
-  color: var(--tc-accent);
-  font: 800 56px 'M PLUS Rounded 1c', sans-serif;
+  box-shadow: 0 8px 0 #a9d3e3;
+  color: #4a90a8;
+  font: 800 64px 'M PLUS Rounded 1c', sans-serif;
 }
 .tc-av img {
   width: 100%;
@@ -100,32 +121,46 @@
   object-fit: cover;
 }
 .tc-who {
+  flex: 1;
   min-width: 0;
 }
 .tc-who b {
   display: block;
-  font-size: 30px;
-  font-weight: 800;
-  overflow-wrap: anywhere;
+  font: 800 58px/1 'M PLUS Rounded 1c', sans-serif;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .tc-title {
-  display: block;
-  font: 800 54px/1.1 'M PLUS Rounded 1c', sans-serif;
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 10px;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: #fff;
   color: var(--tc-accent);
+  font: 800 28px/1.2 'M PLUS Rounded 1c', sans-serif;
+}
+.tc-who .tc-sub {
+  /* The Title's sentence may take two lines; never more. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
 }
 
 .tc-top {
   position: relative;
   flex: none;
-  height: 440px;
+  height: 296px;
 }
 .tc-tile {
   position: absolute;
-  width: 260px;
-  height: 372px;
-  border-radius: 18px;
+  width: 230px;
+  height: 282px;
+  border-radius: 30px;
   border: 8px solid #fff;
-  box-shadow: 0 12px 24px rgb(33 50 58 / 0.25);
+  box-shadow: 0 12px 0 rgb(33 50 58 / 0.12);
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -141,34 +176,46 @@
 .tc-tt {
   padding: 18px;
   text-align: center;
-  font: 800 30px/1.15 'M PLUS Rounded 1c', sans-serif;
+  font: 800 26px/1.05 'M PLUS Rounded 1c', sans-serif;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
 }
 .tc-pin {
   position: absolute;
   top: 12px;
-  left: 12px;
-  width: 58px;
-  height: 58px;
+  right: 12px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--tc-accent);
-  color: #fff;
-  font: 800 32px 'M PLUS Rounded 1c', sans-serif;
-  box-shadow: 0 3px 8px rgb(0 0 0 / 0.25);
+  background: #fff;
+  color: var(--tc-ink);
+  font: 800 30px 'M PLUS Rounded 1c', sans-serif;
 }
 
 .tc-grid {
-  flex: 1 1 0;
-  min-height: 0;
+  flex: none;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-auto-rows: 1fr;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+}
+.tc-rows2 {
+  height: 440px;
+  grid-template-rows: 1.12fr 0.88fr;
+}
+.tc-rows1 {
+  height: 236px;
+  grid-template-rows: 1fr;
 }
 .tc-bx {
-  border-radius: 22px;
-  padding: 20px 24px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 34px;
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .tc-wide {
   grid-column: 1 / -1;
@@ -183,57 +230,70 @@
   background: #ffe0cc;
 }
 .tc-k {
-  font: 800 28px 'M PLUS Rounded 1c', sans-serif;
+  font: 800 20px/1.3 'Nunito', system-ui, sans-serif;
+  color: rgb(33 50 58 / 0.7);
+}
+.tc-k .tc-sub {
+  color: var(--tc-ink);
 }
 .tc-chips {
-  margin-top: 14px;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  align-content: flex-start;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
 }
 .tc-chip {
-  padding: 8px 20px;
+  max-width: 100%;
+  padding: 3px 12px;
   border-radius: 999px;
-  border: 3px solid var(--tc-accent);
-  background: var(--tc-accent);
-  color: #fff;
-  font-weight: 800;
+  border: 3px solid #fff;
+  background: #fff;
+  font: 800 18px/1.3 'Nunito', system-ui, sans-serif;
 }
 .tc-chip.tc-below {
-  border-style: dashed;
   background: transparent;
-  color: var(--tc-ink);
-  border-color: rgb(33 50 58 / 0.55);
+  border: 3px dashed rgb(33 50 58 / 0.35);
 }
 
 .tc-sty {
-  flex: none;
-  border-radius: 22px;
-  padding: 20px 24px;
-  background: #fff1b8;
-}
-.tc-sg {
-  margin-top: 8px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 34px;
+  padding: 14px 30px;
+  background: #fff;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px 26px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 30px;
+  align-content: center;
+}
+.tc-sty .tc-k {
+  grid-column: 1 / -1;
+}
+.tc-si {
+  min-width: 0;
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.tc-si > * {
+  display: block;
 }
 .tc-si b {
-  display: block;
-  font-weight: 800;
+  font: 800 25px/1.1 'M PLUS Rounded 1c', sans-serif;
 }
-.tc-si span {
-  display: block;
-  font-weight: 700;
-  color: var(--tc-accent);
+.tc-si .tc-sub {
+  font-size: 16px;
 }
 
 .tc-ft {
-  flex: none;
-  margin-top: auto;
-  text-align: right;
-  font: 800 30px 'M PLUS Rounded 1c', sans-serif;
-  color: var(--tc-accent);
+  position: absolute;
+  right: 56px;
+  bottom: 14px;
+  font: 800 16px 'Nunito', system-ui, sans-serif;
+  opacity: 0.5;
 }
 
 /* Save PNG (#112): the button under the card, and on a phone the picture full screen to long-press. */
@@ -418,89 +478,68 @@
   color: var(--tx-strong);
 }
 
-/* Favourite crew and Versus the hype (#110): kept small, since the two share one row of the grid. */
+/* Favourite crew and Versus the hype (#110), as in the prototype: crew as lines of text, the hype box in two columns. */
 .tc-crw {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.tc-crw li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
+  font-size: 23px;
+  line-height: 1.25;
+  font-weight: 600;
 }
 .tc-crw b {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-weight: 800;
-}
-.tc-face {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  background: #fff;
   color: var(--tc-accent);
-  font: 800 22px 'M PLUS Rounded 1c', sans-serif;
-}
-.tc-face img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 .tc-role {
-  flex: none;
-  font-style: normal;
-  font-weight: 700;
-  font-size: 18px;
-  opacity: 0.7;
+  opacity: 0.6;
 }
-.tc-hy {
-  margin-top: 8px;
+.tc-hyr {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 30px;
+  align-items: center;
+}
+.tc-hyr > div {
+  min-width: 0;
 }
 .tc-band {
   display: block;
-  font: 800 30px/1.1 'M PLUS Rounded 1c', sans-serif;
-  color: var(--tc-accent);
+  font: 800 34px/1.05 'M PLUS Rounded 1c', sans-serif;
 }
 .tc-mt {
   position: relative;
-  margin: 14px 12px 0;
-  height: 12px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #fff, var(--tc-accent));
+  margin: 8px 16px 0;
+  height: 16px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.7);
 }
 .tc-mk {
   position: absolute;
   top: 50%;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: var(--tc-ink);
-  border: 4px solid #fff;
+  background: var(--tc-accent);
+  border: 5px solid #fff;
   transform: translate(-50%, -50%);
 }
 .tc-ends {
   display: flex;
   justify-content: space-between;
-  margin-top: 6px;
+  margin-top: 10px;
   font-size: 18px;
   font-weight: 700;
   opacity: 0.7;
 }
 .tc-hit {
-  margin-top: 6px;
-  font-size: 22px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  margin-top: 8px;
+  font-size: 23px;
+  font-weight: 600;
+}
+.tc-hit b {
+  font-weight: 800;
+  color: var(--tc-accent);
 }
