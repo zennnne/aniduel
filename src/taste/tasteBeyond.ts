@@ -39,8 +39,8 @@ export type TasteBox = { above: TasteChip[]; below: TasteChip[] }
 
 const isBlocked = (tag: TasteTag) => tag.isAdult || tag.category === 'Sexual Content' || BLOCKED.has(tag.name)
 
-/** The genres and tags a title counts for on the Taste box, as `genre:Name` and `tag:Name`. */
-function tasteKeys({ title }: GapTitle): string[] {
+/** The genres and tags a title counts for on the Taste box (and in Taste Match's profile, #113), as `genre:Name` and `tag:Name`. */
+export function tasteKeys({ title }: GapTitle): string[] {
   const genres = title.genres.filter((genre) => !BLOCKED.has(genre)).map((genre) => `genre:${genre}`)
   const tags = title.tags
     .filter((tag) => tag.rank >= TAG_RANK && !tag.isMediaSpoiler && !tag.isGeneralSpoiler && !isBlocked(tag))

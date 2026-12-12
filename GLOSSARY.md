@@ -239,3 +239,11 @@ _Avoid_: Drop rate
 **Guilty pleasures**:
 Up to 3 titles AniList scores under 70 that sit in the user's own top quarter of scores, furthest above Expectation first, one per Franchise, never the Signature or its Franchise.
 _Avoid_: Hidden gems, underrated
+
+**Taste Match**:
+How alike two users' tastes are, as a %, on Taste Card's Compare (`?user=A&vs=B`). Read from Gaps, not raw scores, so a friend who scores everything higher isn't counted as disagreeing: how alike their Gaps are on the titles both scored, blended with how alike their genre and tag Gaps are, which works with few shared titles. The shared titles count for more the more Franchises the two share.
+_Avoid_: Compatibility, similarity score
+
+**Disagree most**:
+The title both users scored whose Gaps differ the most, named on Compare's strip with who liked it more and both scores.
+_Avoid_: Biggest difference, hot take
