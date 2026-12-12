@@ -53,17 +53,36 @@ describe('the line under the field', () => {
 })
 
 describe('the cards', () => {
-  it('are only the tools that exist: Top Studios and Top Directors', () => {
-    expect(view({}).cards.map((card) => card.name)).toEqual(['Top Studios', 'Top Directors'])
+  it('are only the pages that exist: Top Studios, Top Directors and Taste Card', () => {
+    expect(view({}).cards.map((card) => card.name)).toEqual(['Top Studios', 'Top Directors', 'Taste Card'])
+  })
+
+  it('open Taste Card with the name in the field too, or blank', () => {
+    expect(view({ typed: 'Fake Zen' }).cards[2]).toMatchObject({
+      tool: 'taste',
+      icon: '🎴',
+      question: { lead: 'What’s Fake Zen’s ', em: 'taste', rest: ', on one card?' },
+      button: 'Make Fake Zen’s Taste Card →',
+      href: '/aniduel/anilyze/taste/?user=Fake%20Zen',
+    })
+    expect(view({ own: zen }).cards[2]).toMatchObject({
+      question: { lead: 'What’s your ' },
+      button: 'Make my Taste Card →',
+      href: '/aniduel/anilyze/taste/?user=Zen',
+    })
+    expect(view({}).cards[2]).toMatchObject({
+      question: { lead: 'What’s this fan’s ' },
+      button: 'Open Taste Card →',
+      href: '/aniduel/anilyze/taste/',
+    })
   })
 
   it('open Top Directors with the name in the field too, or blank', () => {
     expect(view({ typed: 'Fake Zen' }).cards[1]).toMatchObject({
       tool: 'directors',
       icon: '🎬',
-      noun: 'directors',
+      question: { lead: 'Which ', em: 'directors', rest: ' does Fake Zen really love?' },
       blurb: 'Same rules as Top Studios, for the people who directed them.',
-      who: 'does Fake Zen',
       button: 'Show Fake Zen’s top directors →',
       href: '/aniduel/anilyze/directors/?user=Fake%20Zen',
     })
@@ -87,22 +106,22 @@ describe('the cards', () => {
   })
 
   it('ask about the user’s own list in the second person', () => {
-    expect(view({ own: zen }).cards[0]).toMatchObject({ who: 'do you', button: 'Show my top studios →' })
+    expect(view({ own: zen }).cards[0]).toMatchObject({ question: { rest: ' do you really love?' }, button: 'Show my top studios →' })
   })
 
   it('ask about anyone else by name', () => {
-    expect(view({ own: zen, typed: 'Friend' }).cards[0]).toMatchObject({ who: 'does Friend', button: 'Show Friend’s top studios →' })
+    expect(view({ own: zen, typed: 'Friend' }).cards[0]).toMatchObject({ question: { rest: ' does Friend really love?' }, button: 'Show Friend’s top studios →' })
   })
 
   it('ask about "this fan" and just open the tool when the field is empty', () => {
-    expect(view({}).cards[0]).toMatchObject({ who: 'does this fan', button: 'Open Top Studios →' })
+    expect(view({}).cards[0]).toMatchObject({ question: { rest: ' does this fan really love?' }, button: 'Open Top Studios →' })
   })
 
   it('say what the tool ranks from', () => {
     expect(view({}).cards[0]).toMatchObject({
       tool: 'studios',
       icon: '🏢',
-      noun: 'studios',
+      question: { em: 'studios' },
       blurb: 'Ranked from scores, drops, rewatches and favourites.',
     })
   })

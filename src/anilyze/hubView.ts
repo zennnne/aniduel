@@ -6,6 +6,7 @@
 import { TOP_DIRECTORS } from '../directors/tool.ts'
 import { toolLink } from '../sitePages.ts'
 import { TOP_STUDIOS } from '../studios/tool.ts'
+import { TASTE_CARD } from '../taste/tool.ts'
 import type { OwnName } from './login.ts'
 import type { Tool, ToolName } from './tool.ts'
 
@@ -25,24 +26,54 @@ export type HubCard = {
   tool: ToolName
   icon: string
   name: string
-  noun: string
+  /** The card's question, its one stressed word apart: "Which <em>studios</em> does Fake Zen really love?". */
+  question: { lead: string; em: string; rest: string }
   blurb: string
-  /** "Which {noun} {who} really love?" */
-  who: string
   button: string
   href: string
 }
 
 export type HubView = { field: string; login: HubLogin; cards: HubCard[] }
 
-/** The tools that exist, in the hub's order (no "coming soon"), each card's name and noun from the tool's own words. */
-const TOOLS: ReadonlyArray<Pick<HubCard, 'tool' | 'icon' | 'blurb'> & { words: Tool['words'] }> = [
-  { tool: 'studios', icon: '🏢', words: TOP_STUDIOS.words, blurb: 'Ranked from scores, drops, rewatches and favourites.' },
+/** Whose list the field names: nobody yet, the user's own, or someone else's. */
+type Whose = { kind: 'blank' } | { kind: 'own' } | { kind: 'other'; name: string }
+
+type HubEntry = Pick<HubCard, 'tool' | 'icon' | 'name' | 'blurb'> & {
+  question: (whose: Whose) => HubCard['question']
+  /** The button with a name in the field ("Show my top studios →"); with none it just opens the page. */
+  button: (whose: Exclude<Whose, { kind: 'blank' }>) => string
+}
+
+function ranking(tool: 'studios' | 'directors', icon: string, words: Tool['words'], blurb: string): HubEntry {
+  return {
+    tool,
+    icon,
+    name: words.name,
+    blurb,
+    question: (whose) => ({
+      lead: 'Which ',
+      em: words.many,
+      rest: ` ${whose.kind === 'blank' ? 'does this fan' : whose.kind === 'own' ? 'do you' : `does ${whose.name}`} really love?`,
+    }),
+    button: (whose) => `Show ${whose.kind === 'own' ? 'my' : `${whose.name}’s`} top ${words.many} →`,
+  }
+}
+
+/** The pages that exist, in the hub's order (no "coming soon"), each card's name and words from the page's own. */
+const TOOLS: readonly HubEntry[] = [
+  ranking('studios', '🏢', TOP_STUDIOS.words, 'Ranked from scores, drops, rewatches and favourites.'),
+  ranking('directors', '🎬', TOP_DIRECTORS.words, `Same rules as ${TOP_STUDIOS.words.name}, for the people who directed them.`),
   {
-    tool: 'directors',
-    icon: '🎬',
-    words: TOP_DIRECTORS.words,
-    blurb: `Same rules as ${TOP_STUDIOS.words.name}, for the people who directed them.`,
+    tool: 'taste',
+    icon: '🎴',
+    name: TASTE_CARD.name,
+    blurb: 'Their Top 3 and what makes their taste their own, on one card to share.',
+    question: (whose) => ({
+      lead: `What’s ${whose.kind === 'blank' ? 'this fan’s' : whose.kind === 'own' ? 'your' : `${whose.name}’s`} `,
+      em: 'taste',
+      rest: ', on one card?',
+    }),
+    button: (whose) => `Make ${whose.kind === 'own' ? 'my' : `${whose.name}’s`} ${TASTE_CARD.name} →`,
   },
 ]
 
@@ -56,14 +87,14 @@ export function hubView({ own, typed }: HubViewInput): HubView {
       : own.kind === 'known'
         ? { kind: 'logged-in', name: own.name, ownNameInField }
         : { kind: 'logged-out' }
-  const cards = TOOLS.map(({ tool, icon, words, blurb }): HubCard => ({
+  const whose: Whose = !name ? { kind: 'blank' } : ownNameInField ? { kind: 'own' } : { kind: 'other', name }
+  const cards = TOOLS.map(({ tool, icon, name: toolName, blurb, question, button }): HubCard => ({
     tool,
     icon,
-    name: words.name,
-    noun: words.many,
+    name: toolName,
+    question: question(whose),
     blurb,
-    who: !name ? 'does this fan' : ownNameInField ? 'do you' : `does ${name}`,
-    button: !name ? `Open ${words.name} →` : `Show ${ownNameInField ? 'my' : `${name}’s`} top ${words.many} →`,
+    button: whose.kind === 'blank' ? `Open ${toolName} →` : button(whose),
     href: toolLink(tool, name),
   }))
   return { field, login, cards }

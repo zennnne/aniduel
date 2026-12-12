@@ -34,6 +34,8 @@ export type FakeOptions = {
   media?: Record<number, FakeMedia>
   /** The viewer's favourite anime, by media id, as Top Studios reads them (#93). */
   favourites?: number[]
+  /** The viewer's avatar, as Taste Card reads it with the favourites (#108); none when left out. */
+  avatar?: string
 }
 
 /** A title's release year, completion date, genres and tags; a tag's `spoiler` is AniList's isMediaSpoiler. */
@@ -41,7 +43,12 @@ export type FakeMedia = {
   year?: number | null
   completedAt?: { year: number | null; month: number | null; day: number | null } | null
   genres?: string[]
-  tags?: Array<{ name: string; rank: number; spoiler?: boolean }>
+  tags?: Array<{ name: string; rank: number; spoiler?: boolean; category?: string; adult?: boolean }>
+  /** What Taste Card reads besides (#108): AniList's mean score and popularity, and the title's format and source. */
+  meanScore?: number | null
+  popularity?: number
+  format?: string
+  source?: string
   /** What Top Studios reads besides (#93): the user's progress and rewatches, and the title's length, studios and links. */
   progress?: number
   repeat?: number
@@ -99,7 +106,8 @@ export function fakeAniList(clock: Clock, scores: Record<number, number>, option
     }
     if (body.query.includes('favourites')) {
       const nodes = (options.favourites ?? []).map((id) => ({ id }))
-      return json(200, { data: { User: { favourites: { anime: { pageInfo: { hasNextPage: false }, nodes } } } } })
+      const favourites = { anime: { pageInfo: { hasNextPage: false }, nodes } }
+      return json(200, { data: { User: { name: viewer.name, avatar: { large: options.avatar ?? null }, favourites } } })
     }
     if (body.query.includes('MediaListCollection')) {
       const { statusIn = [] } = body.variables
@@ -162,7 +170,10 @@ function listEntry(mediaId: number, score: number, status = 'COMPLETED', romaji 
   }
 }
 
-/** A list entry as the AniLyze tools' list query reads it: the score on the 10-point decimal scale, studios, staff and links. */
+/**
+ * A list entry as the AniLyze pages' list queries read it: the score on the 10-point decimal scale, studios, staff and
+ * links, and what Taste Card reads besides.
+ */
 function studioListEntry(mediaId: number, score: number, status = 'COMPLETED', romaji = `T${mediaId}`, more: FakeMedia = {}) {
   return {
     mediaId,
@@ -178,6 +189,19 @@ function studioListEntry(mediaId: number, score: number, status = 'COMPLETED', r
       siteUrl: '',
       episodes: more.episodes ?? 12,
       duration: more.duration ?? 24,
+      meanScore: more.meanScore ?? null,
+      popularity: more.popularity ?? 0,
+      genres: more.genres ?? [],
+      tags: (more.tags ?? []).map((t) => ({
+        name: t.name,
+        rank: t.rank,
+        category: t.category ?? null,
+        isAdult: t.adult ?? false,
+        isMediaSpoiler: t.spoiler ?? false,
+        isGeneralSpoiler: false,
+      })),
+      format: more.format ?? 'TV',
+      source: more.source ?? null,
       studios: { edges: (more.studios ?? []).map(({ id, name, isMain }) => ({ isMain, node: { id, name } })) },
       relations: { edges: (more.relations ?? []).map(({ relationType, mediaId: id }) => ({ relationType, node: { id } })) },
       staff: {

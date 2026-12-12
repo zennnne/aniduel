@@ -1,5 +1,5 @@
 // The Top Directors page's view: who is looked up, the share link, what it says when it can't rank, how sure a
-// result is, each Director's picture, and the link to Top Studios.
+// result is, each Director's picture, and the links to Top Studios and Taste Card.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ToolFailure } from '../../anilyze/load.ts'
 import { searchFor, type ToolViewInput } from '../../anilyze/ui/toolView.ts'
@@ -175,19 +175,23 @@ describe('How sure is this?', () => {
   })
 })
 
-describe('the link to Top Studios', () => {
-  it('opens Top Studios for the same ?user=', () => {
+describe('the links to Top Studios and Taste Card', () => {
+  it('open Top Studios and Taste Card for the same ?user=', () => {
     vi.stubEnv('BASE_URL', '/aniduel/')
-    expect(view({ search: '?user=Fake Zen' }).crossLink).toEqual({
-      text: '🏢 Top Studios →',
-      href: '/aniduel/anilyze/studios/?user=Fake%20Zen',
-    })
+    expect(view({ search: '?user=Fake Zen' }).crossLinks).toEqual([
+      { text: '🏢 Top Studios →', href: '/aniduel/anilyze/studios/?user=Fake%20Zen' },
+      { text: '🎴 Taste Card →', href: '/aniduel/anilyze/taste/?user=Fake%20Zen' },
+    ])
   })
 
-  it('opens it blank when no one is looked up, and keeps the fake AniList under npm run dev', () => {
+  it('open them blank when no one is looked up, and keep the fake AniList under npm run dev', () => {
     vi.stubEnv('BASE_URL', '/aniduel/')
     vi.stubEnv('DEV', true)
-    expect(view({ own: zen }).crossLink.href).toBe('/aniduel/anilyze/studios/')
-    expect(view({ search: '?fake-anilist&user=Fake%20Zen' }).crossLink.href).toBe('/aniduel/anilyze/studios/?fake-anilist&user=Fake%20Zen')
+    const hrefs = (search = '') => view({ own: zen, search }).crossLinks.map((link) => link.href)
+    expect(hrefs()).toEqual(['/aniduel/anilyze/studios/', '/aniduel/anilyze/taste/'])
+    expect(hrefs('?fake-anilist&user=Fake%20Zen')).toEqual([
+      '/aniduel/anilyze/studios/?fake-anilist&user=Fake%20Zen',
+      '/aniduel/anilyze/taste/?fake-anilist&user=Fake%20Zen',
+    ])
   })
 })

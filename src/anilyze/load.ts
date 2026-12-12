@@ -16,10 +16,11 @@ export type ToolFailure =
   /** Any other AniList error. */
   | { kind: 'api'; message: string }
 
+/** A page's load: what it made of the list, or why the list couldn't be read for it. */
+export type Loaded<R> = { ok: true; result: R } | { ok: false; failure: ToolFailure }
+
 /** A tool's load: what it made of the list, or why the list couldn't be ranked. */
-export type ToolLoad<T extends ListTitle = ListTitle, W extends Who = Who> =
-  | { ok: true; result: ToolResult<T, W> }
-  | { ok: false; failure: ToolFailure }
+export type ToolLoad<T extends ListTitle = ListTitle, W extends Who = Who> = Loaded<ToolResult<T, W>>
 
 /**
  * How far a load has got, for the page to show while it waits: the list read `titles` deep (after each chunk), then
@@ -66,7 +67,7 @@ function failureOf(error: AniListError, sentToken: boolean): ToolFailure | typeo
  * counts for, with the tool's numbers. AniList's errors become failures; a token AniList refuses is dropped and the
  * list read again without it (its progress starting over). `onProgress` hears how far the read has got.
  */
-export async function loadTool<T extends ListTitle, W extends Who>(
+export function loadTool<T extends ListTitle, W extends Who>(
   session: ToolSession,
   userName: string,
   tool: Tool,
@@ -74,14 +75,21 @@ export async function loadTool<T extends ListTitle, W extends Who>(
   countsFor: (title: T) => readonly W[],
   onProgress?: OnProgress,
 ): Promise<ToolLoad<T, W>> {
-  const read = async (session: ToolSession): Promise<ToolLoad<T, W>> => {
+  return loadFresh(session, async (session) => {
     const list = await readList(session, userName, onProgress && ((titles) => onProgress({ step: 'list', titles })))
     onProgress?.({ step: 'favourites', titles: list.length })
     const favourites = await readFavouriteAnime(session, userName)
     const scoring = scoreList(list, favourites, countsFor, tool.scoring)
     if (!scoring.ok) return { ok: false, failure: { kind: 'too-few-scored', scored: scoring.scored } }
     return { ok: true, result: scoring.result }
-  }
+  })
+}
+
+/**
+ * Runs `read` against AniList the way every AniLyze page loads (Taste Card too): AniList's errors become failures,
+ * and a token AniList refuses is dropped and `read` run again without it (its progress starting over).
+ */
+export async function loadFresh<R>(session: ToolSession, read: (session: ToolSession) => Promise<Loaded<R>>): Promise<Loaded<R>> {
   const loaded = await loadWith(session, read)
   if (loaded !== TOKEN_REFUSED) return loaded
   const again = await loadWith({ ...session, token: null }, read)
@@ -89,10 +97,10 @@ export async function loadTool<T extends ListTitle, W extends Who>(
   return again === TOKEN_REFUSED ? { ok: false, failure: { kind: 'private-list' } } : again
 }
 
-async function loadWith<T extends ListTitle, W extends Who>(
+async function loadWith<R>(
   session: ToolSession,
-  read: (session: ToolSession) => Promise<ToolLoad<T, W>>,
-): Promise<ToolLoad<T, W> | typeof TOKEN_REFUSED> {
+  read: (session: ToolSession) => Promise<Loaded<R>>,
+): Promise<Loaded<R> | typeof TOKEN_REFUSED> {
   try {
     return await read(session)
   } catch (error) {

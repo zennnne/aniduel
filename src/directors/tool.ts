@@ -1,7 +1,7 @@
 // Top Directors as an AniLyze tool: its wording and the Director Score's numbers, option B of the Director research
 // (docs/research/top-director-score.md §5, chosen by the owner): Directors have about half a studio's Votes, so the
 // Gate and k are scaled by that ratio and the Label margin is wider.
-import type { Tool } from '../anilyze/tool.ts'
+import { CROSS_LINKS, type Tool } from '../anilyze/tool.ts'
 
 /** Pseudo-votes at the user's average every Director starts with: "a Director needs this much evidence". */
 export const K = 6
@@ -28,5 +28,5 @@ export const TOP_DIRECTORS: Tool = {
     // Labels compare a Director's rates with the top 20 ranked Directors', high only 10 points above theirs.
     labels: { pool: 20, margin: 0.1 },
   },
-  crossLink: { tool: 'studios', text: '🏢 Top Studios →' },
+  crossLinks: [CROSS_LINKS.studios, CROSS_LINKS.taste],
 }

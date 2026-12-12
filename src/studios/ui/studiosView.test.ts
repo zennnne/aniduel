@@ -71,20 +71,20 @@ describe('who the page looks up', () => {
   })
 })
 
-describe('the link to Top Directors', () => {
+describe('the links to Top Directors and Taste Card', () => {
   afterEach(() => vi.unstubAllEnvs())
 
-  it('opens Top Directors for the same ?user=', () => {
+  it('open Top Directors and Taste Card for the same ?user=', () => {
     vi.stubEnv('BASE_URL', '/aniduel/')
-    expect(view({ search: '?user=Fake Zen', own: zen }).crossLink).toEqual({
-      text: '🎬 Top Directors →',
-      href: '/aniduel/anilyze/directors/?user=Fake%20Zen',
-    })
+    expect(view({ search: '?user=Fake Zen', own: zen }).crossLinks).toEqual([
+      { text: '🎬 Top Directors →', href: '/aniduel/anilyze/directors/?user=Fake%20Zen' },
+      { text: '🎴 Taste Card →', href: '/aniduel/anilyze/taste/?user=Fake%20Zen' },
+    ])
   })
 
-  it('opens it blank when no one is looked up', () => {
+  it('open them blank when no one is looked up', () => {
     vi.stubEnv('BASE_URL', '/aniduel/')
-    expect(view({ own: zen }).crossLink.href).toBe('/aniduel/anilyze/directors/')
+    expect(view({ own: zen }).crossLinks.map((link) => link.href)).toEqual(['/aniduel/anilyze/directors/', '/aniduel/anilyze/taste/'])
   })
 })
 

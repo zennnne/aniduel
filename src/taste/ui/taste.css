@@ -1,0 +1,217 @@
+/* The Taste Card in the Pastel look (#106). The card is laid out at its real size, 1080x1350, and scaled on screen by
+   CardFrame, so every size here is in card pixels. The fonts are served from the site (OFL, licences beside them). */
+@font-face {
+  font-family: 'M PLUS Rounded 1c';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/mplus-rounded-1c-700-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'M PLUS Rounded 1c';
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/mplus-rounded-1c-800-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('/fonts/nunito-latin.woff2') format('woff2');
+}
+
+.tc-wrap {
+  max-width: 560px;
+}
+.tc-h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.tc-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1080 / 1350;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+}
+.tc-more {
+  margin: 14px 4px 0;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.tc-card {
+  --tc-ink: #21323a;
+  --tc-accent: #c2457e;
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 1080px;
+  height: 1350px;
+  padding: 56px 60px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  transform-origin: 0 0;
+  background: #cfe8f2;
+  color: var(--tc-ink);
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-size: 26px;
+  line-height: 1.3;
+  overflow: hidden;
+}
+.tc-card *,
+.tc-card *::before {
+  box-sizing: border-box;
+}
+.tc-sub {
+  display: block;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 20px;
+  opacity: 0.7;
+}
+
+.tc-hd {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+.tc-av {
+  flex: none;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 6px solid #fff;
+  color: var(--tc-accent);
+  font: 800 56px 'M PLUS Rounded 1c', sans-serif;
+}
+.tc-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tc-who {
+  min-width: 0;
+}
+.tc-who b {
+  display: block;
+  font-size: 30px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.tc-title {
+  display: block;
+  font: 800 54px/1.1 'M PLUS Rounded 1c', sans-serif;
+  color: var(--tc-accent);
+}
+
+.tc-top {
+  position: relative;
+  flex: none;
+  height: 440px;
+}
+.tc-tile {
+  position: absolute;
+  width: 260px;
+  height: 372px;
+  border-radius: 18px;
+  border: 8px solid #fff;
+  box-shadow: 0 12px 24px rgb(33 50 58 / 0.25);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+.tc-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tc-tt {
+  padding: 18px;
+  text-align: center;
+  font: 800 30px/1.15 'M PLUS Rounded 1c', sans-serif;
+}
+.tc-pin {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--tc-accent);
+  color: #fff;
+  font: 800 32px 'M PLUS Rounded 1c', sans-serif;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.25);
+}
+
+.tc-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: 20px;
+}
+.tc-bx {
+  border-radius: 22px;
+  padding: 20px 24px;
+}
+.tc-wide {
+  grid-column: 1 / -1;
+}
+.tc-taste {
+  background: #d8f0dc;
+}
+.tc-crew {
+  background: #e6dcf7;
+}
+.tc-hype {
+  background: #ffe0cc;
+}
+.tc-k {
+  font: 800 28px 'M PLUS Rounded 1c', sans-serif;
+}
+
+.tc-sty {
+  flex: none;
+  border-radius: 22px;
+  padding: 20px 24px;
+  background: #fff1b8;
+}
+.tc-sg {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 26px;
+}
+.tc-si b {
+  display: block;
+  font-weight: 800;
+}
+.tc-si span {
+  display: block;
+  font-weight: 700;
+  color: var(--tc-accent);
+}
+
+.tc-ft {
+  flex: none;
+  margin-top: auto;
+  text-align: right;
+  font: 800 30px 'M PLUS Rounded 1c', sans-serif;
+  color: var(--tc-accent);
+}

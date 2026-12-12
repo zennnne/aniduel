@@ -12,6 +12,7 @@ const PATHS: Record<SitePage, string> = {
   anilyze: 'anilyze/',
   studios: 'anilyze/studios/',
   directors: 'anilyze/directors/',
+  taste: 'anilyze/taste/',
 }
 
 export function sitePage(page: SitePage): string {
