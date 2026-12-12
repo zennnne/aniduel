@@ -1,4 +1,4 @@
 import { mountPage } from '../anilyze/mountPage.tsx'
-import { TastePage } from './ui/TastePage.tsx'
+import { TasteRoot } from './ui/TasteRoot.tsx'
 
-await mountPage(TastePage)
+await mountPage(TasteRoot)

@@ -7,6 +7,7 @@ import { NameField, PageHeader, SearchScreen } from '../../anilyze/ui/LookupPart
 import { useLookup } from '../../anilyze/ui/useLookup.ts'
 import { loadTasteCard } from '../loadTasteCard.ts'
 import { TASTE_CARD } from '../tool.ts'
+import { CompareWith } from './ComparePage.tsx'
 import { SaveButton } from './SaveButton.tsx'
 import { CardFrame } from './TasteCard.tsx'
 import { tasteView } from './tasteView.ts'
@@ -52,6 +53,7 @@ export function TastePage({ session }: { session: ToolSession }) {
           <CardFrame card={screen.card} cardRef={cardRef} />
           <SaveButton key={screen.card.userName} card={cardRef} userName={screen.card.userName} />
           {screen.scoreMore && <p className="tc-more">{screen.scoreMore}</p>}
+          <CompareWith key={screen.card.userName} userName={screen.card.userName} />
         </main>
       ) : (
         <SearchScreen

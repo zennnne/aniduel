@@ -30,6 +30,12 @@ export function saveFileName(userName: string): string {
   return `${safe || 'anilist'}-taste-card.png`
 }
 
+/** Compare's picture (#113): `<user>-vs-<other>-taste-match.png`. */
+export function compareFileName(nameA: string, nameB: string): string {
+  const stem = (name: string) => saveFileName(name).replace(/-taste-card\.png$/, '')
+  return `${stem(nameA)}-vs-${stem(nameB)}-taste-match.png`
+}
+
 /** What the browser can do with the file: `download` saves it, `show` opens it full screen to long-press and save. */
 export type SaveMode = 'download' | 'show'
 

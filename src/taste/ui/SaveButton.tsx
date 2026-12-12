@@ -1,13 +1,20 @@
 // The Save PNG button beside the Taste Card (#112): pressable once the card and its pictures have loaded, it saves
 // the card as `<user>-taste-card.png`, or on a phone shows it full screen to long-press and save.
 import { useEffect, useState, type RefObject } from 'react'
-import { exportCard } from './exportCard.ts'
+import { exportCard, type ExportSize } from './exportCard.ts'
 import { saveButtonView, saveFileName, saveModeOf, type SaveState } from './saveView.ts'
 
-export function SaveButton({ card, userName }: { card: RefObject<HTMLElement | null>; userName: string }) {
+type SaveButtonProps = {
+  card: RefObject<HTMLElement | null>
+  userName: string
+  /** Compare (#113): its own file name and the wide board's size, in place of one card's. */
+  fileName?: string
+  size?: ExportSize
+}
+
+export function SaveButton({ card, userName, fileName = saveFileName(userName), size }: SaveButtonProps) {
   const [state, setState] = useState<SaveState>({ kind: 'waiting', picturesLeft: 0 })
   const [shown, setShown] = useState<string | null>(null)
-  const fileName = saveFileName(userName)
 
   useEffect(() => {
     const node = card.current
@@ -38,7 +45,7 @@ export function SaveButton({ card, userName }: { card: RefObject<HTMLElement | n
     setState({ kind: 'saving' })
     try {
       await document.fonts.ready
-      const url = URL.createObjectURL(await exportCard(node))
+      const url = URL.createObjectURL(await exportCard(node, size))
       const mode = saveModeOf('download' in HTMLAnchorElement.prototype, matchMedia('(pointer: coarse)').matches)
       if (mode === 'download') {
         download(url, fileName)

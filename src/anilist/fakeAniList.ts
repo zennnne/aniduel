@@ -36,7 +36,15 @@ export type FakeOptions = {
   favourites?: number[]
   /** The viewer's avatar, as Taste Card reads it with the favourites (#108); none when left out. */
   avatar?: string
+  /**
+   * Other users the AniLyze pages can read by name (Taste Card's Compare, #113): their own 100-point scores on the same
+   * titles, every one Completed, with their favourites and avatar.
+   */
+  others?: FakeUser[]
 }
+
+/** Another user on the fake AniList, readable by name only. */
+export type FakeUser = { name: string; scores: Record<number, number>; favourites?: number[]; avatar?: string }
 
 /** A title's release year, completion date, genres and tags; a tag's `spoiler` is AniList's isMediaSpoiler. */
 export type FakeMedia = {
@@ -93,8 +101,20 @@ export function fakeAniList(clock: Clock, scores: Record<number, number>, option
         status,
         headers: { 'Content-Type': 'application/json', 'X-RateLimit-Remaining': remaining, 'X-RateLimit-Reset': resetAt },
       })
-    // Top Studios reads by user name, and knows only the viewer (#93).
+    // Top Studios reads by user name, and knows only the viewer (#93) and any other users (#113).
     const { userName } = body.variables
+    const other = userName === undefined ? undefined : options.others?.find((user) => user.name.toLowerCase() === userName.toLowerCase())
+    if (other) {
+      if (body.query.includes('MediaListCollection')) {
+        const entries = Object.entries(other.scores).map(([id, score]) =>
+          studioListEntry(Number(id), score, 'COMPLETED', options.titles?.[Number(id)], options.media?.[Number(id)]),
+        )
+        return json(200, { data: { MediaListCollection: { hasNextChunk: false, lists: [{ entries }] } } })
+      }
+      const nodes = (other.favourites ?? []).map((id) => ({ id }))
+      const favourites = { anime: { pageInfo: { hasNextPage: false }, nodes } }
+      return json(200, { data: { User: { name: other.name, avatar: { large: other.avatar ?? null }, favourites } } })
+    }
     if (userName !== undefined && userName.toLowerCase() !== viewer.name.toLowerCase()) {
       return json(404, { errors: [{ message: 'User not found', status: 404 }] })
     }

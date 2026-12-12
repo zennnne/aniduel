@@ -269,6 +269,33 @@ const FAKE_AVATAR = `data:image/svg+xml,${encodeURIComponent(
     '<path d="M25 37q5 4 10 0" stroke="#21323a" stroke-width="2" fill="none"/></svg>',
 )}`
 
+/**
+ * Fake Mio, the second user for Taste Card's Compare (#113): a more generous scorer (every score half-way up to 100)
+ * with mostly the same taste, one title Fake Zen rates very differently, and scores for a few Fake Zen left unscored.
+ * Any other name is still no such user.
+ */
+const FRIEND_NAME = 'Fake Mio'
+const FRIEND_TWISTS: Readonly<Record<string, number>> = {
+  'Sword Art Online': 100,
+  'Dungeon Meshi': 95,
+  'Odd Taxi': 90,
+  'Made in Abyss': 85,
+}
+const FRIEND_AVATAR = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="#bfe3c8"/>' +
+    '<circle cx="30" cy="32" r="18" fill="#fff"/><circle cx="24" cy="30" r="2.5" fill="#21323a"/><circle cx="36" cy="30" r="2.5" fill="#21323a"/>' +
+    '<path d="M25 38h10" stroke="#21323a" stroke-width="2"/></svg>',
+)}`
+
+function friendScores(): Record<number, number> {
+  const scores: Record<number, number> = {}
+  FIXED_LIST.forEach((title, i) => {
+    const score = FRIEND_TWISTS[title.name] ?? (title.score && title.status !== 'PLANNING' ? Math.round(50 + title.score / 2) : 0)
+    if (score) scores[i + 1] = score
+  })
+  return scores
+}
+
 const idOf = (name: string) => FIXED_LIST.findIndex((t) => t.name === name) + 1
 const studioNames = [...new Set(Object.values(STUDIO_FACTS).flatMap((f) => [...f.by, ...(f.alsoCredited ?? [])]))]
 
@@ -313,6 +340,7 @@ function fixedAniList(clock: Clock) {
     media: byId(mediaOf),
     favourites: FIXED_LIST.filter((t) => STUDIO_FACTS[t.name].favourite).map((t) => idOf(t.name)),
     avatar: FAKE_AVATAR,
+    others: [{ name: FRIEND_NAME, scores: friendScores(), favourites: [idOf('Sword Art Online'), idOf('Dungeon Meshi')], avatar: FRIEND_AVATAR }],
   })
   // No real account has id 0, so nothing saved for one is touched.
   Object.assign(aniList.viewer, { id: 0, name: 'Fake Zen' })
