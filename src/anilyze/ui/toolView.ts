@@ -6,14 +6,15 @@ import { pluralWord } from '../../ui/meta.ts'
 import type { LoadProgress, ToolFailure, ToolLoad } from '../load.ts'
 import type { OwnName } from '../login.ts'
 import { MIN_SCORED, type ToolResult } from '../scoring.ts'
-import type { Tool } from '../tool.ts'
+import type { CrossLink, Tool } from '../tool.ts'
 import { rankCards, type CardPicture, type RankCard } from './resultView.ts'
 
-export type LoadState =
+/** A page's lookup: none yet, one under way, or what it came to (`L`, a tool's load by default). */
+export type LoadState<L = ToolLoad> =
   | { kind: 'idle' }
   /** `progress`: how far the read has got, once AniList has answered anything. */
   | { kind: 'loading'; userName: string; progress?: LoadProgress }
-  | { kind: 'loaded'; userName: string; loaded: ToolLoad }
+  | { kind: 'loaded'; userName: string; loaded: L }
 
 export type ToolViewInput = {
   /** `location.search`: `?user=<name>` is the share link. */
@@ -42,9 +43,12 @@ export type ToolView = {
   /** The name the field holds: the `?user=` one, else the logged-in user's own. */
   formName: string
   screen: ToolScreen
-  /** The header's link to the other tool, for the `?user=` looked up (blank when there is none). */
-  crossLink: { text: string; href: string }
+  /** The header's links to the other tools, for the `?user=` looked up (blank when there is none). */
+  crossLinks: HeaderLink[]
 }
+
+/** A link in a tool page's dark header. */
+export type HeaderLink = { text: string; href: string }
 
 const WORDS = ['', 'Very rough', 'Rough', 'Fair', 'Good', 'Solid']
 
@@ -60,11 +64,17 @@ export function searchFor(search: string, userName: string): string {
   return `?${params}`
 }
 
+/** The header's links to `links`, each opening that tool for the `?user=` in `search` (blank when there is none). */
+export function headerLinks(links: readonly CrossLink[], search: string): HeaderLink[] {
+  const shared = userOf(search) ?? ''
+  return links.map(({ tool, text }) => ({ text, href: toolLink(tool, shared, search) }))
+}
+
 export function toolView({ search, own, load }: ToolViewInput, tool: Tool, picture?: CardPicture): ToolView {
   const shared = userOf(search)
   const formName = shared ?? (own.kind === 'known' ? own.name : '')
-  const crossLink = { text: tool.crossLink.text, href: toolLink(tool.crossLink.tool, shared ?? '', search) }
-  return { loadNow: load.kind === 'idle' ? shared : null, formName, screen: screenOf(load, own, tool, picture), crossLink }
+  const crossLinks = headerLinks(tool.crossLinks, search)
+  return { loadNow: load.kind === 'idle' ? shared : null, formName, screen: screenOf(load, own, tool, picture), crossLinks }
 }
 
 function screenOf(load: LoadState, own: OwnName, tool: Tool, picture?: CardPicture): ToolScreen {
@@ -75,21 +85,28 @@ function screenOf(load: LoadState, own: OwnName, tool: Tool, picture?: CardPictu
       return { kind: 'loading', userName: load.userName, progress: progressLine(load.progress) }
     case 'loaded': {
       const { userName, loaded } = load
-      if (!loaded.ok) return { kind: 'search', error: failureMessage(loaded.failure, userName, own, tool) }
+      if (!loaded.ok) return { kind: 'search', error: failureMessage(loaded.failure, userName, own, scoredNeedsOf(tool)) }
       const { result } = loaded
       return { kind: 'result', userName, result, cards: rankCards(result, picture), howSure: howSure(result, tool) }
     }
   }
 }
 
+/** What a ranking needs scored, for the failure that says there's too little: "tell studios apart". */
+const scoredNeedsOf = ({ words }: Tool): ScoredNeeds => ({ name: words.name, min: MIN_SCORED, purpose: `tell ${words.many} apart` })
+
 /** A long list is read 500 titles a chunk, seconds each: the count after each one shows the read moving. */
-function progressLine(progress: LoadProgress | undefined): string {
+export function progressLine(progress: LoadProgress | undefined): string {
   if (!progress) return 'Asking AniList for the list…'
   const titles = `${progress.titles.toLocaleString('en-US')} ${pluralWord(progress.titles, 'title')}`
   return progress.step === 'list' ? `${titles} so far…` : `${titles} read. Checking favourites…`
 }
 
-function failureMessage(failure: ToolFailure, userName: string, own: OwnName, { words }: Tool): FailureMessage {
+/** How many scored titles a page needs (`min`) to do what (`purpose`), for the too-few-scored failure. */
+export type ScoredNeeds = { name: string; min: number; purpose: string }
+
+/** What the search page says when `userName`'s list couldn't be read for a page, in that page's words. */
+export function failureMessage(failure: ToolFailure, userName: string, own: OwnName, needs: ScoredNeeds): FailureMessage {
   switch (failure.kind) {
     case 'no-such-user':
       return {
@@ -110,7 +127,7 @@ function failureMessage(failure: ToolFailure, userName: string, own: OwnName, { 
     case 'too-few-scored':
       return {
         title: `${userName} has scored only ${failure.scored} ${pluralWord(failure.scored, 'title')}.`,
-        body: `${words.name} needs at least ${MIN_SCORED} scored titles to tell ${words.many} apart. Score more on AniList and try again.`,
+        body: `${needs.name} needs at least ${needs.min} scored titles to ${needs.purpose}. Score more on AniList and try again.`,
         retry: false,
       }
     case 'rate-limited':

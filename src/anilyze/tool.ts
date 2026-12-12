@@ -2,8 +2,11 @@
 // components take a Tool; Top Studios passes TOP_STUDIOS (src/studios/tool.ts), Top Directors its own.
 import type { ScoringParams } from './scoring.ts'
 
-/** AniLyze's tools by page name, each a page under /aniduel/anilyze/ (src/sitePages.ts). */
-export type ToolName = 'studios' | 'directors'
+/**
+ * AniLyze's tools by page name, each a page under /aniduel/anilyze/ (src/sitePages.ts): the two rankings, and Taste
+ * Card (src/taste/), which draws a card rather than a ranking and so has no `Tool` of its own.
+ */
+export type ToolName = 'studios' | 'directors' | 'taste'
 
 export type ToolWords = {
   /** The tool's name: "Top Studios". */
@@ -20,10 +23,18 @@ export type ToolWords = {
   reading: string
 }
 
-/** The other AniLyze tool, linked from the dark header with the same `?user=` (#99's L1): "🎬 Top Directors →". */
+/** Another AniLyze tool, linked from the dark header with the same `?user=` (#99's L1): "🎬 Top Directors →". */
 export type CrossLink = { tool: ToolName; text: string }
 
-export type Tool = { words: ToolWords; scoring: ScoringParams; crossLink: CrossLink }
+/** `crossLinks`: the other tools, in the header's order. */
+export type Tool = { words: ToolWords; scoring: ScoringParams; crossLinks: readonly CrossLink[] }
+
+/** The header's link to each tool, the same wherever it shows. */
+export const CROSS_LINKS = {
+  studios: { tool: 'studios', text: '🏢 Top Studios →' },
+  directors: { tool: 'directors', text: '🎬 Top Directors →' },
+  taste: { tool: 'taste', text: '🎴 Taste Card →' },
+} as const satisfies Record<ToolName, CrossLink>
 
 /** "studio" or "studios" for this count. */
 export const countOf = (words: ToolWords, n: number) => (n === 1 ? words.one : words.many)

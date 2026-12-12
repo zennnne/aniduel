@@ -18,7 +18,7 @@ describe('the production bundle', () => {
     return [built].flat().flatMap((b) => ('output' in b ? b.output : []))
   }
 
-  it('has the app, AniLyze, both tools and the old path, and on none the fake AniList or the switch that opens it (#68, #88, #93, #102, #103)', async () => {
+  it('has the app, AniLyze, both tools, Taste Card and the old path, and on none the fake AniList or the switch that opens it (#68, #88, #93, #102, #103, #108)', async () => {
     const files = await productionBuild()
     const code = files.map((file) => (file.type === 'chunk' ? file.code : '')).join('\n')
     const pages = files.filter((file) => file.fileName.endsWith('.html')).map((file) => file.fileName)
@@ -29,6 +29,7 @@ describe('the production bundle', () => {
         'anilyze/index.html',
         'anilyze/studios/index.html',
         'anilyze/directors/index.html',
+        'anilyze/taste/index.html',
         'studios/index.html',
       ]),
     )
@@ -36,6 +37,7 @@ describe('the production bundle', () => {
     expect(code).toContain('POINT_10_DECIMAL') // and the tools' list query
     expect(code).toContain('Type a username, pick a tool') // and the hub
     expect(code).toContain('staff(sort: [RELEVANCE]') // and Top Directors
+    expect(code).toContain('tags { name rank category isAdult') // and Taste Card's list query
     expect(code).not.toContain('Yuzuru Tachikawa') // nor the fake's Directors
     expect(code).not.toContain('Naoko Yamada')
     expect(code).not.toContain('fake-anilist') // the switch
@@ -43,9 +45,10 @@ describe('the production bundle', () => {
     expect(code).not.toContain('unexpected query') // the fake's fetch
     expect(code).not.toContain('Mob Psycho') // the fake's fixed list
     expect(code).not.toContain('Aniplex') // and its studios
+    expect(code).not.toContain('VISUAL_NOVEL') // and Taste Card's fake sources
   }, 60_000)
 
-  it('gives each page its own title, description and link preview, and the old path Top Studios’ (#94, #102, #103)', async () => {
+  it('gives each page its own title, description and link preview, and the old path Top Studios’ (#94, #102, #103, #108)', async () => {
     const files = await productionBuild()
     const html = (name: string) => {
       const file = files.find((f) => f.fileName === name)
@@ -78,7 +81,14 @@ describe('the production bundle', () => {
     expect(meta(directors, 'og:description')).toMatch(/top anime directors/)
     expect(meta(directors, 'og:url')).toBe('https://zennnne.github.io/aniduel/anilyze/directors/')
 
-    for (const page of ['index.html', 'anilyze/index.html', studios, directors]) {
+    const taste = 'anilyze/taste/index.html'
+    expect(title(taste)).toBe('Taste Card · AniDuel!')
+    expect(meta(taste, 'description')).toMatch(/Taste Card/)
+    expect(meta(taste, 'og:title')).toBe('Taste Card · AniDuel!')
+    expect(meta(taste, 'og:description')).toMatch(/Taste Card/)
+    expect(meta(taste, 'og:url')).toBe('https://zennnne.github.io/aniduel/anilyze/taste/')
+
+    for (const page of ['index.html', 'anilyze/index.html', studios, directors, taste]) {
       // Full URLs, as link previews need (ADR 0004).
       expect(meta(page, 'og:image')).toMatch(/^https:\/\/zennnne\.github\.io\/aniduel\//)
     }

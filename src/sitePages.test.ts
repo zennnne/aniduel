@@ -20,6 +20,7 @@ describe('the links between the pages', () => {
     expect(sitePage('anilyze')).toBe('/aniduel/anilyze/')
     expect(sitePage('studios')).toBe('/aniduel/anilyze/studios/')
     expect(sitePage('directors')).toBe('/aniduel/anilyze/directors/')
+    expect(sitePage('taste')).toBe('/aniduel/anilyze/taste/')
   })
 
   it('carry nothing else from the page they are on', () => {
@@ -47,6 +48,7 @@ describe('a link to a tool for one user', () => {
     openedAt('', { dev: false })
     expect(toolLink('studios', 'Zen')).toBe('/aniduel/anilyze/studios/?user=Zen')
     expect(toolLink('directors', 'Zen')).toBe('/aniduel/anilyze/directors/?user=Zen')
+    expect(toolLink('taste', 'Zen')).toBe('/aniduel/anilyze/taste/?user=Zen')
   })
 
   it('encodes the name', () => {

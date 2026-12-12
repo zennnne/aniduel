@@ -8,7 +8,7 @@ import type { ToolSession } from '../types.ts'
 import { hubView, type HubCard, type HubLogin } from '../hubView.ts'
 
 /** Each tool's colour: its icon badge, the word in its question, its button. */
-const COLOURS: Record<HubCard['tool'], string> = { studios: 'var(--elite)', directors: 'var(--bold)' }
+const COLOURS: Record<HubCard['tool'], string> = { studios: 'var(--elite)', directors: 'var(--bold)', taste: 'var(--reliable)' }
 
 export function HubPage({ session }: { session: ToolSession }) {
   const [own, setOwn] = useState<OwnName>(() => (session.token ? { kind: 'checking' } : { kind: 'none' }))
@@ -72,7 +72,9 @@ export function HubPage({ session }: { session: ToolSession }) {
               </span>
               <span className="al-tool">{card.name}</span>
               <span className="al-q">
-                Which <em>{card.noun}</em> {card.who} really love?
+                {card.question.lead}
+                <em>{card.question.em}</em>
+                {card.question.rest}
               </span>
               <span className="fine">{card.blurb}</span>
               <span className="al-cta">{card.button}</span>

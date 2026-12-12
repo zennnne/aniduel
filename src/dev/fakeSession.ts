@@ -246,6 +246,29 @@ function faceOf(staffId: number): string | null {
 /** The fake has no cover images; Top Studios shows a title's cover colour in their place. */
 const COVER_COLORS = ['#e4a15d', '#5da1e4', '#e45d86', '#5de4a1', '#a15de4', '#e4d65d', '#5dd6e4', '#e4765d']
 
+/** Movies on the fixed list; the rest are TV. */
+const MOVIES = new Set(['Akira', 'Koe no Katachi'])
+/** Where the fixed list's titles came from, as AniList names it; the rest are from manga. */
+const SOURCES: Readonly<Record<string, string>> = {
+  'Steins;Gate': 'VISUAL_NOVEL',
+  'Cowboy Bebop': 'ORIGINAL',
+  'Violet Evergarden': 'LIGHT_NOVEL',
+  'Sword Art Online': 'LIGHT_NOVEL',
+  'Tensei Shitara Slime Datta Ken': 'LIGHT_NOVEL',
+  'Odd Taxi': 'ORIGINAL',
+  'Neon Genesis Evangelion': 'ORIGINAL',
+  Hyouka: 'NOVEL',
+  'Kusuriya no Hitorigoto': 'LIGHT_NOVEL',
+  'Mahouka Koukou no Rettousei': 'LIGHT_NOVEL',
+}
+
+/** Fake Zen's avatar: a drawn face (a data URL, so nothing is fetched). */
+const FAKE_AVATAR = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="#f7c6d9"/>' +
+    '<circle cx="30" cy="32" r="18" fill="#fff"/><circle cx="24" cy="30" r="2.5" fill="#21323a"/><circle cx="36" cy="30" r="2.5" fill="#21323a"/>' +
+    '<path d="M25 37q5 4 10 0" stroke="#21323a" stroke-width="2" fill="none"/></svg>',
+)}`
+
 const idOf = (name: string) => FIXED_LIST.findIndex((t) => t.name === name) + 1
 const studioNames = [...new Set(Object.values(STUDIO_FACTS).flatMap((f) => [...f.by, ...(f.alsoCredited ?? [])]))]
 
@@ -264,6 +287,11 @@ function mediaOf({ name, year, completed, genres, tags }: FixedTitle): FakeMedia
     episodes,
     duration,
     coverColor: COVER_COLORS[idOf(name) % COVER_COLORS.length],
+    // AniList's mean score and popularity: made up, but steady from one page load to the next.
+    meanScore: 62 + ((idOf(name) * 37) % 27),
+    popularity: 20_000 + ((idOf(name) * 7919) % 400_000),
+    format: MOVIES.has(name) ? 'MOVIE' : 'TV',
+    source: SOURCES[name] ?? 'MANGA',
     studios: [...by.map(studio(true)), ...alsoCredited.map(studio(false))],
     relations: [
       ...(sequelOf ? [{ relationType: 'PREQUEL', mediaId: idOf(sequelOf) }] : []),
@@ -284,6 +312,7 @@ function fixedAniList(clock: Clock) {
     titles: byId((t) => t.name),
     media: byId(mediaOf),
     favourites: FIXED_LIST.filter((t) => STUDIO_FACTS[t.name].favourite).map((t) => idOf(t.name)),
+    avatar: FAKE_AVATAR,
   })
   // No real account has id 0, so nothing saved for one is touched.
   Object.assign(aniList.viewer, { id: 0, name: 'Fake Zen' })

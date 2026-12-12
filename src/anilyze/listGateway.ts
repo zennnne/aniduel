@@ -1,4 +1,4 @@
-// How every AniLyze tool reads a user's anime list and favourite anime by user name, over the AniList Gateway's
+// How every AniLyze tool reads a user's anime list and favourite anime (with their name and avatar) by user name, over the AniList Gateway's
 // `request` helper. Needs no login; a token, when given, opens the owner's private list. Each tool asks for its own
 // extra media fields (studios, staff) and reads who each title counts for from them. Queries stay flat: AniList
 // answers deeply nested ones with 500.
@@ -37,6 +37,8 @@ const listQuery = (mediaFields: string) => `query ($userName: String, $chunk: In
 
 const FAVOURITE_ANIME_QUERY = `query ($userName: String, $page: Int) {
   User(name: $userName) {
+    name
+    avatar { large }
     favourites {
       anime(page: $page, perPage: 25) {
         pageInfo { hasNextPage }
@@ -68,8 +70,16 @@ export type RawEntry<Media> = {
 type RawCollection<Media> = { hasNextChunk: boolean; lists: Array<{ entries: Array<RawEntry<Media>> }> }
 
 type RawFavourites = {
-  User: { favourites: { anime: { pageInfo: { hasNextPage: boolean }; nodes: Array<{ id: number }> } } }
+  User: {
+    // Left out of some test fakes: the tools that only rank read just the favourites.
+    name?: string
+    avatar?: { large: string | null } | null
+    favourites: { anime: { pageInfo: { hasNextPage: boolean }; nodes: Array<{ id: number }> } }
+  }
 }
+
+/** Who a user is on AniList: their name as AniList writes it, their avatar, and their favourite anime in order. */
+export type ListOwner = { name: string; avatar: string | null; favourites: number[] }
 
 function isFranchiseLink(type: string | null): type is FranchiseRelation['type'] {
   return type === 'SEQUEL' || type === 'PREQUEL'
@@ -132,12 +142,22 @@ export async function readToolList<Media, Extra>(
 
 /** The ids of the user's favourite anime, following every page. */
 export async function readFavouriteAnime(session: ToolSession, userName: string): Promise<number[]> {
+  return (await readListOwner(session, userName)).favourites
+}
+
+/**
+ * The user's name as AniList writes it, their avatar and the ids of their favourite anime in their order, following
+ * every page of favourites (the name and avatar ride along on each page, read from the first).
+ */
+export async function readListOwner(session: ToolSession, userName: string): Promise<ListOwner> {
   const ids: number[] = []
+  let owner: Omit<ListOwner, 'favourites'> | null = null
   for (let page = 1; ; page++) {
-    const data = await request<RawFavourites>(session, FAVOURITE_ANIME_QUERY, { userName, page })
-    const { anime } = data.User.favourites
+    const { User: user } = await request<RawFavourites>(session, FAVOURITE_ANIME_QUERY, { userName, page })
+    owner ??= { name: user.name ?? userName, avatar: user.avatar?.large ?? null }
+    const { anime } = user.favourites
     ids.push(...anime.nodes.map((n) => n.id))
     if (!anime.pageInfo.hasNextPage) break
   }
-  return ids
+  return { ...owner!, favourites: ids }
 }
