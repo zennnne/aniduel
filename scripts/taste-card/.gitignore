@@ -1,0 +1,3 @@
+# AniList response caches (contain other users' lists)
+*.json
+__pycache__/
