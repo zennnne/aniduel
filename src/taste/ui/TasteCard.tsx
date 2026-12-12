@@ -1,7 +1,7 @@
-// The Taste Card itself in the Pastel look (#106): drawn at its real size, 1080x1350, so the PNG export to come is the
+// The Taste Card itself in the Pastel look (#106): drawn at its real size, 1080x1350, so the PNG export (exportCard) is the
 // card as is, and scaled on screen to fit its column. Boxes and Style items the model leaves out are simply not drawn;
 // the grid and the panel close up around the rest.
-import type { CSSProperties } from 'react'
+import type { CSSProperties, Ref } from 'react'
 import { useWidth } from '../../anilyze/ui/useWidth.ts'
 import type { CardBox, CardModel, CardTop, StyleItem } from './tasteView.ts'
 
@@ -24,22 +24,22 @@ function inkOn(colour: string | null): string {
 }
 
 /** The card scaled to the width of its column, keeping its 1080x1350 shape. */
-export function CardFrame({ card }: { card: CardModel }) {
+export function CardFrame({ card, cardRef }: { card: CardModel; cardRef?: Ref<HTMLElement> }) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const scale = width ? width / CARD_WIDTH : 0
   return (
     <div ref={ref} className="tc-frame" style={{ height: scale ? CARD_HEIGHT * scale : undefined }}>
-      <TasteCard card={card} style={{ transform: `scale(${scale})`, visibility: scale ? undefined : 'hidden' }} />
+      <TasteCard ref={cardRef} card={card} style={{ transform: `scale(${scale})`, visibility: scale ? undefined : 'hidden' }} />
     </div>
   )
 }
 
-export function TasteCard({ card, style }: { card: CardModel; style?: CSSProperties }) {
+export function TasteCard({ card, style, ref }: { card: CardModel; style?: CSSProperties; ref?: Ref<HTMLElement> }) {
   const [taste, ...pair] = ['taste', 'crew', 'hype'].flatMap((name) => card.boxes.filter((box) => box.name === name))
   return (
-    <article className="tc-card" style={style} aria-label={`${card.userName}’s Taste Card`}>
+    <article ref={ref} className="tc-card" style={style} aria-label={`${card.userName}’s Taste Card`}>
       <header className="tc-hd">
-        <span className="tc-av">{card.avatar ? <img src={card.avatar} alt="" /> : card.userName.charAt(0).toUpperCase()}</span>
+        <span className="tc-av">{card.avatar ? <img src={card.avatar} alt="" crossOrigin="anonymous" /> : card.userName.charAt(0).toUpperCase()}</span>
         <div className="tc-who">
           <b>{card.userName}</b>
           <span className="tc-title">{card.title}</span>
@@ -83,7 +83,7 @@ function Cover({ top, at }: { top: CardTop; at: (typeof FAN)[number] }) {
   }
   return (
     <a className="tc-tile" href={top.siteUrl || undefined} style={style} title={top.name}>
-      {top.cover ? <img src={top.cover} alt={top.name} /> : <span className="tc-tt">{top.name}</span>}
+      {top.cover ? <img src={top.cover} alt={top.name} crossOrigin="anonymous" /> : <span className="tc-tt">{top.name}</span>}
       <span className="tc-pin">{top.pin}</span>
     </a>
   )
