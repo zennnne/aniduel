@@ -417,3 +417,90 @@
   background: var(--fg);
   color: var(--tx-strong);
 }
+
+/* Favourite crew and Versus the hype (#110): kept small, since the two share one row of the grid. */
+.tc-crw {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tc-crw li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.tc-crw b {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 800;
+}
+.tc-face {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: var(--tc-accent);
+  font: 800 22px 'M PLUS Rounded 1c', sans-serif;
+}
+.tc-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tc-role {
+  flex: none;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 18px;
+  opacity: 0.7;
+}
+.tc-hy {
+  margin-top: 8px;
+}
+.tc-band {
+  display: block;
+  font: 800 30px/1.1 'M PLUS Rounded 1c', sans-serif;
+  color: var(--tc-accent);
+}
+.tc-mt {
+  position: relative;
+  margin: 14px 12px 0;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fff, var(--tc-accent));
+}
+.tc-mk {
+  position: absolute;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--tc-ink);
+  border: 4px solid #fff;
+  transform: translate(-50%, -50%);
+}
+.tc-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+.tc-hit {
+  margin-top: 6px;
+  font-size: 22px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

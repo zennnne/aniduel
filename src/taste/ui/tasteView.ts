@@ -11,6 +11,8 @@ import {
   type HeaderLink,
   type LoadState,
 } from '../../anilyze/ui/toolView.ts'
+import type { CrewPick, CrewRole } from '../crew.ts'
+import type { Hype } from '../hype.ts'
 import type { TasteCard, TasteCardLoad } from '../loadTasteCard.ts'
 import { SCORE_MORE_UNDER } from '../numbers.ts'
 import type { TasteTitle } from '../types.ts'
@@ -23,8 +25,11 @@ export type TasteViewInput = {
   load: LoadState<TasteCardLoad>
 }
 
-/** One of the Top 3 on the card: its pin (1 to 3), its cover, or its title on its colour where there is no cover. */
-export type CardTop = { pin: number; name: string; cover: string | null; coverColor: string | null; siteUrl: string }
+/** A title shown on the card: its name, its cover, or its name on its colour where there is no cover. */
+export type ShownTitle = { name: string; cover: string | null; coverColor: string | null; siteUrl: string }
+
+/** One of the Top 3 on the card: its pin (1 to 3) and the title. */
+export type CardTop = { pin: number } & ShownTitle
 
 /** The card's three boxes, in their order: Taste beyond expectation full width, then the other two side by side. */
 export type BoxName = 'taste' | 'crew' | 'hype'
@@ -32,8 +37,14 @@ export type BoxName = 'taste' | 'crew' | 'hype'
 /** Taste beyond expectation's chips, by name: above Expectation (solid) and below it (dashed). */
 export type CardChips = { above: string[]; below: string[] }
 
-/** A box on the card: its header and the thin line under it (#106), and what it found. Each box's insight comes with its own ticket. */
-export type CardBox = { name: BoxName; heading: string; line: string; chips?: CardChips }
+/** One person in Favourite crew: face (if AniList has one), name, AniList page and the role they're there for. */
+export type CrewMember = { name: string; image: string | null; siteUrl: string; role: CrewRole }
+
+/** Versus the hype as drawn: the band's label and line, the meter (0 = Follows the crowd, 1 = Own taste), the hit. */
+export type HypeMeter = { label: string; line: string; meter: number; leastLikedHit: ShownTitle | null }
+
+/** A box on the card: its header and the thin line under it (#106), and what it found, by box. */
+export type CardBox = { name: BoxName; heading: string; line: string; chips?: CardChips; crew?: CrewMember[]; hype?: HypeMeter }
 
 /** One item of the Style panel: its heading, the thin line saying what it measures, and its value once worked out. */
 export type StyleItem = { heading: string; line: string; value: string | null }
@@ -107,9 +118,22 @@ export const NO_GUILTY = 'None: you skip what the crowd skips'
 /** A title's name on the card: its English name where AniList has one. */
 const nameOf = (title: TasteTitle) => title.title.english ?? title.title.romaji
 
+/** A title as the card shows it. */
+const shownOf = (title: TasteTitle): ShownTitle => ({ name: nameOf(title), cover: title.coverUrl, coverColor: title.coverColor, siteUrl: title.siteUrl })
+
+const memberOf = ({ name, image, siteUrl, role }: CrewPick): CrewMember => ({ name, image, siteUrl, role })
+
+const meterOf = ({ label, line, meter, leastLikedHit }: Hype): HypeMeter => ({
+  label,
+  line,
+  meter,
+  leastLikedHit: leastLikedHit && shownOf(leastLikedHit),
+})
+
 /**
- * The card: the header with its Title, the Top 3, Taste beyond expectation when it found something (#109), the other
- * boxes still to come as empty frames, and the Style section. A Style item with no result is left off.
+ * The card: the header with its Title, the Top 3, the three boxes when each found something (Taste beyond expectation
+ * from #109, Favourite crew and Versus the hype from #110), and the Style section. A box or Style item with no result
+ * is left off.
  */
 export function cardOf(card: TasteCard): CardModel {
   return {
@@ -117,17 +141,17 @@ export function cardOf(card: TasteCard): CardModel {
     avatar: card.avatar,
     title: card.title.title,
     titleLine: card.title.line,
-    top3: card.top3.map((title, i) => ({
-      pin: i + 1,
-      name: nameOf(title),
-      cover: title.coverUrl,
-      coverColor: title.coverColor,
-      siteUrl: title.siteUrl,
-    })),
+    top3: card.top3.map((title, i) => ({ pin: i + 1, ...shownOf(title) })),
     boxes: BOXES.flatMap((box): CardBox[] => {
-      if (box.name !== 'taste') return [box]
-      if (!card.taste) return []
-      return [{ ...box, chips: { above: card.taste.above.map((chip) => chip.name), below: card.taste.below.map((chip) => chip.name) } }]
+      switch (box.name) {
+        case 'taste':
+          if (!card.taste) return []
+          return [{ ...box, chips: { above: card.taste.above.map((chip) => chip.name), below: card.taste.below.map((chip) => chip.name) } }]
+        case 'crew':
+          return card.crew.length ? [{ ...box, crew: card.crew.map(memberOf) }] : []
+        case 'hype':
+          return card.hype ? [{ ...box, hype: meterOf(card.hype) }] : []
+      }
     }),
     style: styleItems(card),
   }

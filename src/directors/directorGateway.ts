@@ -21,13 +21,13 @@ type StaffMedia = {
 
 const DIRECTOR_ROLES: ReadonlySet<string> = new Set(['Director', 'Chief Director', 'Series Director'])
 /** An opening or ending named in the parenthesis: OP, ED, OP2, ED1-ED3, "Opening", "Ending" (owner, #101). */
-const OPENING_OR_ENDING = [/\b(?:OP|ED)\d*\b/, /\b(?:opening|ending)s?\b/i]
+export const OPENING_OR_ENDING = [/\b(?:OP|ED)\d*\b/, /\b(?:opening|ending)s?\b/i]
 
 /**
  * The Director rule (GLOSSARY.md): the role before any parenthesis is exactly Director, Chief Director or Series
  * Director ("Director (eps 1-6)" counts), and the parenthesis doesn't name an opening or ending ("Director (OP)").
  */
-function isDirector(role: string): boolean {
+export function isDirector(role: string): boolean {
   const at = role.indexOf('(')
   const head = at === -1 ? role : role.slice(0, at)
   const paren = at === -1 ? '' : role.slice(at + 1)

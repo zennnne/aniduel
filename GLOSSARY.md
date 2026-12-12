@@ -212,6 +212,18 @@ _Avoid_: Delta, residual (outside code and research)
 The Taste Card's first box: up to three genres and tags the user scores above their Expectation, and up to three below, clearest results only, ranked by Gap. Sensitive, adult and who-is-on-screen tags never show, and tags most people score below Expectation don't show on the below side.
 _Avoid_: Favourite genres, top tags
 
+**Favourite crew**:
+The Taste Card's box of up to three people (directors, composers, series writers) whose titles sit clearly above the user's Expectation, strongest first. A person needs at least 4 Franchises in that role and counts once, under their stronger role; opening and ending credits don't count. Left off when nobody stands out.
+_Avoid_: Favourite staff, top creators
+
+**Versus the hype**:
+The Taste Card's box saying how much a show's popularity moves the user's score compared with how much it moves AniList's, as a band from Against the grain through Hype-proof, Middle of the road and Follows the crowd to Rides the hype, on a meter from Follows the crowd to Own taste. Needs at least 100 Franchises, and is left off when popularity barely moves AniList's own scores on the user's titles.
+_Avoid_: Hipster score, popularity bias
+
+**Least liked hit**:
+The title, among those with at least 150,000 AniList members, that sits furthest below the user's Expectation. Shown in Versus the hype; never a Hentai title.
+_Avoid_: Overrated pick
+
 **Best fit**:
 The Style item naming the one or two formats or sources (movies, originals, light novel adaptations…) whose titles sit clearly above the user's Expectation. Left off when none stands out, which is most lists.
 _Avoid_: Source and format fit, favourite format
