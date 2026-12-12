@@ -10,8 +10,8 @@ export const SCORE_MORE_UNDER = 150
 export const FALLBACK_TITLE = 'The Steady Watcher'
 
 /** Favourite crew: a person needs titles in at least this many Franchises, and a z of at least CREW_MIN_Z. */
-export const CREW_MIN_FRANCHISES = 4
-export const CREW_MIN_Z = 2
+export const CREW_MIN_FRANCHISES = 3
+export const CREW_MIN_Z = 1.5
 /** People shown at most in Favourite crew. */
 export const CREW_MAX = 3
 

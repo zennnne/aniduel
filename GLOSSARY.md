@@ -209,11 +209,11 @@ A user's score for a title minus its Expectation, on 0-100. Above 0, they liked 
 _Avoid_: Delta, residual (outside code and research)
 
 **Taste beyond expectation**:
-The Taste Card's first box: up to three genres and tags the user scores above their Expectation, and up to three below, clearest results only, ranked by Gap. Sensitive, adult and who-is-on-screen tags never show, and tags most people score below Expectation don't show on the below side.
+The Taste Card's first box: up to three genres and tags the user scores above their Expectation, and up to three below, clearest results only, ranked by Gap. Sensitive, adult and who-is-on-screen tags never show, and tags most people score below Expectation don't show on the below side. Shown on the card as "Your taste" (the owner found the long name hard to read).
 _Avoid_: Favourite genres, top tags
 
 **Favourite crew**:
-The Taste Card's box of up to three people (directors, composers, series writers) whose titles sit clearly above the user's Expectation, strongest first. A person needs at least 4 Franchises in that role and counts once, under their stronger role; opening and ending credits don't count. Left off when nobody stands out.
+The Taste Card's box of up to three people (directors, composers, series writers) whose titles sit clearly above the user's Expectation, strongest first. A person needs at least 3 Franchises in that role and counts once, under their stronger role; opening and ending credits don't count. Left off when nobody stands out.
 _Avoid_: Favourite staff, top creators
 
 **Versus the hype**:

@@ -198,9 +198,9 @@ describe('Taste beyond expectation', () => {
     expect(above(high)).toEqual(['Magic'])
   })
 
-  it('shows no group on fewer than 8 Franchises, or within chance', async () => {
+  it('shows no group on fewer than 6 Franchises, or within chance', async () => {
     const card = await cardOf(list(0, [
-      { count: 7, offset: 25, extra: { tags: ['Rare'] } },
+      { count: 5, offset: 25, extra: { tags: ['Rare'] } },
       { count: 12, offset: 1, extra: { tags: ['Plain'] } },
       { count: 12, offset: 18, extra: { tags: ['Iyashikei'] } },
     ]))

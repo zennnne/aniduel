@@ -9,6 +9,12 @@ export const TAG_RANK = 60
 /** Franchises a genre, tag, format or source needs, and how clearly it must stand out, to reach the card. */
 export const GROUP_MIN_FRANCHISES = 8
 export const GROUP_MIN_Z = 2.5
+/**
+ * The Taste box's own, looser bar: the owner found too many cards with an empty or thin box at GROUP_MIN_FRANCHISES and
+ * GROUP_MIN_Z. On the 19-list check this left 1 box empty (was 4) and 3 with two chips or fewer (was 7).
+ */
+export const TASTE_MIN_FRANCHISES = 6
+export const TASTE_MIN_Z = 2
 /** Chips on each side of the Taste box. */
 export const CHIPS_PER_SIDE = 3
 
@@ -48,11 +54,11 @@ export function tasteKeys({ title }: GapTitle): string[] {
   return [...genres, ...tags]
 }
 
-const passes = (stat: GroupStat) => stat.franchises >= GROUP_MIN_FRANCHISES && Math.abs(stat.z) >= GROUP_MIN_Z
+const passes = (stat: GroupStat) => stat.franchises >= TASTE_MIN_FRANCHISES && Math.abs(stat.z) >= TASTE_MIN_Z
 
 /**
  * Taste beyond expectation: the genres and tags whose titles the user scores above (or below) their Expectation, on at
- * least GROUP_MIN_FRANCHISES Franchises and clear of chance. Ranked by mean Gap among those that pass: ranking by z put
+ * least TASTE_MIN_FRANCHISES Franchises and z of at least TASTE_MIN_Z. Ranked by mean Gap among those that pass: ranking by z put
  * the broadest tags first (#107 §4). Null, and the box is left off, when nothing passes on either side.
  */
 export function tasteBeyond(expectation: Expectation): TasteBox | null {

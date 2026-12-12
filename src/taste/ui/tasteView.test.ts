@@ -179,8 +179,8 @@ describe('the card', () => {
     const card = cardOfLoad(made({ taste: { above: [chip('Denpa', 12), chip('Yuri', 9)], below: [chip('Gore', -8)] } }))
     expect(card.boxes[0]).toEqual({
       name: 'taste',
-      heading: 'Taste beyond expectation',
-      line: 'Tags you rate higher or lower than AniList’s average',
+      heading: 'Your taste',
+      line: 'Solid: you rate higher than AniList · dashed: lower',
       chips: { above: ['Denpa', 'Yuri'], below: ['Gore'] },
     })
   })
@@ -231,7 +231,7 @@ describe('Favourite crew and Versus the hype', () => {
 
   it('shows both after Taste beyond expectation, each with what it measures', () => {
     expect(boxes({ crew: [...crew], hype }).map(({ name, heading, line }) => ({ name, heading, line }))).toEqual([
-      { name: 'taste', heading: 'Taste beyond expectation', line: 'Tags you rate higher or lower than AniList’s average' },
+      { name: 'taste', heading: 'Your taste', line: 'Solid: you rate higher than AniList · dashed: lower' },
       { name: 'crew', heading: 'Favourite crew', line: 'The people behind the shows you rate highest' },
       { name: 'hype', heading: 'Versus the hype', line: 'How much a show’s popularity moves your score' },
     ])

@@ -79,7 +79,7 @@ export type TasteView = {
 }
 
 const BOXES: readonly CardBox[] = [
-  { name: 'taste', heading: 'Taste beyond expectation', line: 'Tags you rate higher or lower than AniList’s average' },
+  { name: 'taste', heading: 'Your taste', line: 'Solid: you rate higher than AniList · dashed: lower' },
   { name: 'crew', heading: 'Favourite crew', line: 'The people behind the shows you rate highest' },
   { name: 'hype', heading: 'Versus the hype', line: 'How much a show’s popularity moves your score' },
 ]
