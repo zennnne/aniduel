@@ -197,7 +197,7 @@ A tool in AniLyze that sums up one AniList user's taste on one shareable card: a
 _Avoid_: Profile card, stats card
 
 **Counted title**:
-A Watched title on the user's list with both the user's score and AniList's community score. Taste Card reads only these; it needs at least 20 of them, on at least 3 different scores. Each title of a Franchise (sequel and prequel links among the counted titles) counts 1/n of its Franchise of n.
+A Watched title on the user's list with both the user's score and AniList's community score. Taste Card reads only these and needs at least 20 of them; when their scores take fewer than 3 values there is no Expectation, and whatever needs Gaps is left off. Each title of a Franchise (sequel and prequel links among the counted titles) counts 1/n of its Franchise of n.
 _Avoid_: Scored title (an unscored-by-AniList title is scored but not counted)
 
 **Expectation**:
