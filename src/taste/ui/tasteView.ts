@@ -28,8 +28,11 @@ export type CardTop = { pin: number; name: string; cover: string | null; coverCo
 /** The card's three boxes, in their order: Taste beyond expectation full width, then the other two side by side. */
 export type BoxName = 'taste' | 'crew' | 'hype'
 
-/** A box on the card: its header and the thin line under it (#106). Each box's insight comes with its own ticket. */
-export type CardBox = { name: BoxName; heading: string; line: string }
+/** Taste beyond expectation's chips, by name: above Expectation (solid) and below it (dashed). */
+export type CardChips = { above: string[]; below: string[] }
+
+/** A box on the card: its header and the thin line under it (#106), and what it found. Each box's insight comes with its own ticket. */
+export type CardBox = { name: BoxName; heading: string; line: string; chips?: CardChips }
 
 /** One item of the Style panel: its heading, the thin line saying what it measures, and its value once worked out. */
 export type StyleItem = { heading: string; line: string; value: string | null }
@@ -98,8 +101,8 @@ function screenOf(load: LoadState<TasteCardLoad>, own: OwnName): TasteScreen {
 }
 
 /**
- * The card for now (#108): the header and Top 3, every box and Style item as an empty frame, and the fallback Title,
- * since there is nothing yet to work one out from.
+ * The card: the header and Top 3; Taste beyond expectation and Best fit when they found something, else left off (#109);
+ * the boxes and Style items still to come as empty frames, and the fallback Title until the Title's own ticket.
  */
 export function cardOf(card: TasteCard): CardModel {
   return {
@@ -114,8 +117,15 @@ export function cardOf(card: TasteCard): CardModel {
       coverColor: title.coverColor,
       siteUrl: title.siteUrl,
     })),
-    boxes: [...BOXES],
-    style: STYLE.map((item) => ({ ...item, value: null })),
+    boxes: BOXES.flatMap((box): CardBox[] => {
+      if (box.name !== 'taste') return [box]
+      if (!card.taste) return []
+      return [{ ...box, chips: { above: card.taste.above.map((chip) => chip.name), below: card.taste.below.map((chip) => chip.name) } }]
+    }),
+    style: STYLE.flatMap((item): StyleItem[] => {
+      if (item.heading !== 'Best fit') return [{ ...item, value: null }]
+      return card.bestFit ? [{ ...item, value: card.bestFit.words }] : []
+    }),
   }
 }
 

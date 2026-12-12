@@ -34,7 +34,8 @@ function title(mediaId: number, english: string | null, cover: string | null = `
 }
 
 function made(card: Partial<TasteCard> = {}): TasteCardLoad {
-  return { ok: true, result: { userName: 'Friend', avatar: 'https://avatar', top3: [], counted: [], scoredCount: 200, ...card } }
+  const result: TasteCard = { userName: 'Friend', avatar: 'https://avatar', top3: [], counted: [], scoredCount: 200, expectation: null, taste: null, bestFit: null }
+  return { ok: true, result: { ...result, ...card } }
 }
 
 const loaded = (result: TasteCardLoad, userName = 'Friend') => ({ load: { kind: 'loaded', userName, loaded: result } as const })
@@ -132,12 +133,34 @@ describe('the card', () => {
     ])
   })
 
-  it('frames the three boxes and the five Style items, with what each measures', () => {
-    const { screen } = view(loaded(made()))
+  const cardOf = (result: TasteCardLoad) => {
+    const { screen } = view(loaded(result))
     if (screen.kind !== 'card') throw new Error(`expected a card, got ${screen.kind}`)
-    expect(screen.card.boxes.map((box) => box.heading)).toEqual(['Taste beyond expectation', 'Favourite crew', 'Versus the hype'])
-    expect(screen.card.style.map((item) => item.heading)).toEqual(['Signature', 'Scoring', 'Decides fast', 'Guilty pleasures', 'Best fit'])
-    expect(screen.card.style.every((item) => item.line && item.value === null)).toBe(true)
+    return screen.card
+  }
+  const chip = (name: string, gap: number) => ({ kind: 'tag' as const, name, gap, z: 3, franchises: 9 })
+  const fit = { groups: [{ kind: 'format' as const, value: 'MOVIE', words: 'Movies', gap: 9, z: 3, franchises: 9 }], words: 'Movies & originals' }
+
+  it('frames the boxes and Style items still to come, with what each measures', () => {
+    const card = cardOf(made())
+    expect(card.boxes.map((box) => box.heading)).toEqual(['Favourite crew', 'Versus the hype'])
+    expect(card.style.map((item) => item.heading)).toEqual(['Signature', 'Scoring', 'Decides fast', 'Guilty pleasures'])
+    expect(card.style.every((item) => item.line && item.value === null)).toBe(true)
+  })
+
+  it('shows Taste beyond expectation’s chips above and below, by name only, first on the card', () => {
+    const card = cardOf(made({ taste: { above: [chip('Denpa', 12), chip('Yuri', 9)], below: [chip('Gore', -8)] } }))
+    expect(card.boxes[0]).toEqual({
+      name: 'taste',
+      heading: 'Taste beyond expectation',
+      line: 'Scored above or below what AniList fans predict',
+      chips: { above: ['Denpa', 'Yuri'], below: ['Gore'] },
+    })
+  })
+
+  it('shows Best fit in plain words, last in the Style panel', () => {
+    const card = cardOf(made({ bestFit: fit }))
+    expect(card.style.at(-1)).toEqual({ heading: 'Best fit', line: 'Kinds of show that suit you best', value: 'Movies & originals' })
   })
 })
 
