@@ -50,6 +50,8 @@ function made(card: Partial<TasteCard> = {}): TasteCardLoad {
     scoredCount: 200,
     expectation: { titles: [], intercept: 0, slope: 1, franchises: 0, spread: 1 },
     taste: null,
+    crew: [],
+    hype: null,
     bestFit: null,
     title: { title: 'The Hard-to-Please Comfy Soul', line: 'Few shows earn your top scores; the cosy, gentle ones win you over.' },
     style,
@@ -169,8 +171,8 @@ describe('the card', () => {
   const chip = (name: string, gap: number) => ({ kind: 'tag' as const, name, gap, z: 3, franchises: 9 })
   const fit = { groups: [{ kind: 'format' as const, value: 'MOVIE', words: 'Movies', gap: 9, z: 3, franchises: 9 }], words: 'Movies & originals' }
 
-  it('frames the boxes still to come, with what each measures', () => {
-    expect(cardOfLoad(made()).boxes.map((box) => box.heading)).toEqual(['Favourite crew', 'Versus the hype'])
+  it('leaves every box off when the list gives none of them anything', () => {
+    expect(cardOfLoad(made()).boxes).toEqual([])
   })
 
   it('shows Taste beyond expectation’s chips above and below, by name only, first on the card', () => {
@@ -215,6 +217,53 @@ describe('the card', () => {
     })
     const few = cardOfLoad(made({ counted: many.slice(1), style: { ...style, guilty: [] } }))
     expect(few.style.map((item) => item.heading)).not.toContain('Guilty pleasures')
+  })
+})
+
+describe('Favourite crew and Versus the hype', () => {
+  const crew = [
+    { id: 7, name: 'Kunihiko Ikuhara', image: 'https://face/7', siteUrl: 'https://anilist.co/staff/7', role: 'director', meanGap: 20, z: 3.4, franchises: 4 },
+    { id: 8, name: 'Yoko Kanno', image: null, siteUrl: 'https://anilist.co/staff/8', role: 'music', meanGap: 15, z: 2.6, franchises: 5 },
+  ] as const
+  const hype = { label: 'Hype-proof' as const, line: 'A show’s popularity doesn’t move your score', ratio: -0.2, meter: 0.85, leastLikedHit: title(4, 'Devilman Crybaby') }
+  const taste: TasteCard['taste'] = { above: [], below: [] }
+  const boxes = (card: Partial<TasteCard>) => cardOfLoad(made({ taste, ...card })).boxes
+
+  it('shows both after Taste beyond expectation, each with what it measures', () => {
+    expect(boxes({ crew: [...crew], hype }).map(({ name, heading, line }) => ({ name, heading, line }))).toEqual([
+      { name: 'taste', heading: 'Taste beyond expectation', line: 'Scored above or below what AniList fans predict' },
+      { name: 'crew', heading: 'Favourite crew', line: 'The people behind the shows you rate highest' },
+      { name: 'hype', heading: 'Versus the hype', line: 'How much a show’s popularity moves your score' },
+    ])
+  })
+
+  it('names each crew member with their role, in the load’s order', () => {
+    expect(boxes({ crew: [...crew] })).toContainEqual(expect.objectContaining({
+      name: 'crew',
+      crew: [
+        { name: 'Kunihiko Ikuhara', image: 'https://face/7', siteUrl: 'https://anilist.co/staff/7', role: 'director' },
+        { name: 'Yoko Kanno', image: null, siteUrl: 'https://anilist.co/staff/8', role: 'music' },
+      ],
+    }))
+  })
+
+  it('gives the hype label, its line, the meter and the Least liked hit by English title', () => {
+    expect(boxes({ hype })).toContainEqual(expect.objectContaining({
+      name: 'hype',
+      hype: {
+        label: 'Hype-proof',
+        line: 'A show’s popularity doesn’t move your score',
+        meter: 0.85,
+        leastLikedHit: { name: 'Devilman Crybaby', cover: 'https://img/4.jpg', coverColor: '#e4a15d', siteUrl: 'https://anilist.co/anime/4' },
+      },
+    }))
+    expect(boxes({ hype: { ...hype, leastLikedHit: null } })).toContainEqual(expect.objectContaining({ name: 'hype', hype: expect.objectContaining({ leastLikedHit: null }) }))
+  })
+
+  it('leaves a box off when the list gives it nothing', () => {
+    expect(boxes({ crew: [], hype }).map((box) => box.name)).toEqual(['taste', 'hype'])
+    expect(boxes({ crew: [...crew], hype: null }).map((box) => box.name)).toEqual(['taste', 'crew'])
+    expect(boxes({ crew: [], hype: null }).map((box) => box.name)).toEqual(['taste'])
   })
 })
 

@@ -3,7 +3,7 @@
 // the grid and the panel close up around the rest.
 import type { CSSProperties, Ref } from 'react'
 import { useWidth } from '../../anilyze/ui/useWidth.ts'
-import type { CardBox, CardModel, CardTop, StyleItem } from './tasteView.ts'
+import type { CardBox, CardModel, CardTop, CrewMember, HypeMeter, StyleItem } from './tasteView.ts'
 
 export const CARD_WIDTH = 1080
 export const CARD_HEIGHT = 1350
@@ -110,7 +110,48 @@ function Box({ box, wide }: { box: CardBox; wide: boolean }) {
           ))}
         </div>
       )}
+      {box.crew && <Crew crew={box.crew} />}
+      {box.hype && <Hype hype={box.hype} />}
     </section>
+  )
+}
+
+/** Favourite crew: up to three people, each with their face (or initial), name and, in small text, their role. */
+function Crew({ crew }: { crew: CrewMember[] }) {
+  return (
+    <ul className="tc-crw">
+      {crew.map((member) => (
+        <li key={`${member.role} ${member.name}`}>
+          <span className="tc-face">
+            {member.image ? <img src={member.image} alt="" crossOrigin="anonymous" /> : member.name.charAt(0)}
+          </span>
+          <b>{member.name}</b>
+          <em className="tc-role">{member.role}</em>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Versus the hype: the band's label and line, a meter from Follows the crowd to Own taste, and the Least liked hit. */
+function Hype({ hype }: { hype: HypeMeter }) {
+  return (
+    <div className="tc-hy">
+      <b className="tc-band">{hype.label}</b>
+      <em className="tc-sub">{hype.line}</em>
+      <div className="tc-mt">
+        <span className="tc-mk" style={{ left: `${hype.meter * 100}%` }} />
+      </div>
+      <div className="tc-ends">
+        <span>Follows the crowd</span>
+        <span>Own taste</span>
+      </div>
+      {hype.leastLikedHit && (
+        <div className="tc-hit">
+          Least liked hit: <b>{hype.leastLikedHit.name}</b>
+        </div>
+      )}
+    </div>
   )
 }
 

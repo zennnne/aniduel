@@ -18,6 +18,9 @@ function fakeFetch(...responses: Canned[]) {
   return { fetch: fetch as typeof globalThis.fetch, calls }
 }
 
+/** A staff credit: who, and the role as AniList writes it. */
+type Credit = { id: number; role: string; name?: string }
+
 type EntryOptions = {
   status?: string
   repeat?: number
@@ -30,6 +33,8 @@ type EntryOptions = {
   format?: string
   /** Tags at rank 80 in place of the default Iyashikei. */
   tags?: string[]
+  popularity?: number | null
+  staff?: Credit[]
 }
 
 // One entry the way AniList's MediaListCollection returns it with Taste Card's fields; `score` on the 10-point scale.
@@ -49,7 +54,7 @@ function entry(mediaId: number, score: number, options: EntryOptions = {}) {
       episodes: options.episodes === undefined ? 12 : options.episodes,
       duration: 24,
       meanScore: options.meanScore === undefined ? 70 : options.meanScore,
-      popularity: 1000,
+      popularity: options.popularity === undefined ? 1000 : options.popularity,
       genres: options.genres ?? ['Drama'],
       relations: { edges: (options.sequelOf ?? []).map((id) => ({ relationType: 'PREQUEL', node: { id } })) },
       tags: (options.tags ?? ['Iyashikei']).map((name) => ({
@@ -62,7 +67,12 @@ function entry(mediaId: number, score: number, options: EntryOptions = {}) {
       })),
       format: options.format ?? 'TV',
       source: 'MANGA',
-      staff: { edges: [] },
+      staff: {
+        edges: (options.staff ?? []).map(({ id, role, name }) => ({
+          role,
+          node: { id, name: { full: name ?? `Staff ${id}` }, image: { large: `https://face/${id}` }, siteUrl: `https://anilist.co/staff/${id}` },
+        })),
+      },
     },
   }
 }
@@ -146,6 +156,164 @@ describe('loadTasteCard: the counted titles', () => {
     const { style, title } = await load(two)
     expect(style).toMatchObject({ signature: null, guilty: [], scoring: 'Generous, well above the crowd' })
     expect(title.title).toBe('The Big-Hearted Watcher')
+  })
+})
+
+function crewList(crewed: (i: number) => Credit[] = () => [], n = 40) {
+  return Array.from({ length: n }, (_, k) => {
+    const i = k + 1
+    const meanScore = 55 + (i % 8) * 4
+    const credits = crewed(i)
+    const lift = credits.length > 0 ? 2 : 0
+    return entry(i, Math.min(10, meanScore / 10 + ((i * 7) % 5) / 5 - 0.4 + lift), { meanScore, staff: credits })
+  })
+}
+
+const crewNames = (result: TasteCard) => result.crew.map(({ name, role }) => `${name} (${role})`)
+
+describe('loadTasteCard: Favourite crew', () => {
+  const ikuhara = { id: 100, name: 'Kunihiko Ikuhara' }
+  const kanno = { id: 200, name: 'Yoko Kanno' }
+  const okada = { id: 300, name: 'Mari Okada' }
+  const yamada = { id: 400, name: 'Naoko Yamada' }
+
+  it('names Directors, composers (Music) and series writers whose shows sit well above Expectation', async () => {
+    const result = await load(
+      crewList((i) => [
+        ...(i <= 4 ? [{ ...ikuhara, role: 'Director' }] : []),
+        ...(i >= 5 && i <= 9 ? [{ ...kanno, role: 'Music' }] : []),
+        ...(i >= 10 && i <= 14 ? [{ ...okada, role: 'Series Composition' }] : []),
+      ]),
+    )
+    expect(crewNames(result).sort()).toEqual(['Kunihiko Ikuhara (director)', 'Mari Okada (writer)', 'Yoko Kanno (music)'])
+    expect(result.crew[0]).toMatchObject({ id: expect.any(Number), image: expect.stringContaining('https://face/'), siteUrl: expect.stringContaining('/staff/') })
+  })
+
+  it('takes Chief and Series Directors and a Director credited for some episodes', async () => {
+    const roles = ['Chief Director', 'Series Director', 'Director (eps 1-6)', 'Director']
+    const result = await load(crewList((i) => (i <= 4 ? [{ ...ikuhara, role: roles[i - 1] }] : [])))
+    expect(crewNames(result)).toEqual(['Kunihiko Ikuhara (director)'])
+  })
+
+  it('leaves out a credit for an opening or ending, and other roles', async () => {
+    const roles = ['Director (OP)', 'Music (ED2)', 'Director (Opening)', 'Episode Director', 'Theme Song Performance', 'Original Creator']
+    const result = await load(crewList((i) => (i <= 6 ? [{ ...ikuhara, role: roles[i - 1] }] : [])))
+    expect(result.crew).toEqual([])
+  })
+
+  it('counts a person once per title, however many credits they have on it', async () => {
+    const once = await load(crewList((i) => (i <= 5 ? [{ ...ikuhara, role: 'Director' }] : [])))
+    const twice = await load(crewList((i) => (i <= 5 ? [{ ...ikuhara, role: 'Director' }, ...(i === 1 ? [{ ...ikuhara, role: 'Chief Director' }] : [])] : [])))
+    expect(twice.crew).toEqual(once.crew)
+  })
+
+  it('needs 4 Franchises: a sequel is the same Franchise', async () => {
+    const three = await load(crewList((i) => (i <= 3 ? [{ ...ikuhara, role: 'Director' }] : [])))
+    expect(three.crew).toEqual([])
+    const fourWithSequel = crewList((i) => (i <= 4 ? [{ ...ikuhara, role: 'Director' }] : []))
+    const sequel = fourWithSequel[3] as ReturnType<typeof entry>
+    sequel.media.relations.edges.push({ relationType: 'PREQUEL', node: { id: 3 } })
+    expect((await load(fourWithSequel)).crew).toEqual([])
+    const four = await load(crewList((i) => (i <= 4 ? [{ ...ikuhara, role: 'Director' }] : [])))
+    expect(four.crew).toMatchObject([{ name: 'Kunihiko Ikuhara', franchises: 4 }])
+  })
+
+  it('needs shows clearly above Expectation, not just above', async () => {
+    const list = crewList((i) => (i <= 6 ? [{ ...ikuhara, role: 'Director' }] : []))
+    for (const e of list.slice(0, 6) as Array<ReturnType<typeof entry>>) e.score -= 1.8
+    expect((await load(list)).crew).toEqual([])
+  })
+
+  it('shows the strongest 3, strongest first, each person once for their stronger role', async () => {
+    const result = await load(
+      crewList((i) => [
+        ...(i <= 8 ? [{ ...yamada, role: 'Director' }] : []),
+        ...(i >= 9 && i <= 14 ? [{ ...ikuhara, role: 'Director' }] : []),
+        ...(i >= 15 && i <= 19 ? [{ ...kanno, role: 'Music' }] : []),
+        ...(i >= 20 && i <= 23 ? [{ ...okada, role: 'Series Composition' }] : []),
+        ...(i >= 24 && i <= 29 ? [{ ...yamada, role: 'Music' }] : []),
+      ], 150),
+    )
+    expect(crewNames(result)).toEqual(['Naoko Yamada (director)', 'Kunihiko Ikuhara (director)', 'Yoko Kanno (music)'])
+    expect(result.crew.map((pick) => pick.z)).toEqual([...result.crew.map((pick) => pick.z)].sort((a, b) => b - a))
+    // Mostly directors: the Title's noun.
+    expect(result.title.title).toMatch(/ Auteur Chaser$/)
+  })
+})
+
+// A list of `n` shows spread from 1,000 to 1,000,000 popularity, AniList's mean rising 5 points per tenfold popularity,
+// plus a part of its own (`own`) that has nothing to do with popularity. The user's score is `scoreOf(own, log10 pop)` on 0-100.
+function hypeList(scoreOf: (own: number, logPop: number) => number, n = 120) {
+  return Array.from({ length: n }, (_, k) => {
+    const i = k + 1
+    const logPop = 3 + (3 * (k % 40)) / 39
+    const own = ((i * 7) % 31) - 15
+    const meanScore = Math.round(45 + 5 * logPop + own)
+    const score = Math.round(Math.max(1, Math.min(100, scoreOf(own, logPop)))) / 10
+    return entry(i, score, { meanScore, popularity: Math.round(10 ** logPop) })
+  })
+}
+
+describe('loadTasteCard: Versus the hype', () => {
+  it('puts a list that follows popularity as AniList does at Follows the crowd', async () => {
+    const { hype } = await load(hypeList((own, lp) => 40 + 5 * lp + own))
+    expect(hype).toMatchObject({ label: 'Follows the crowd', line: 'Your scores rise with a show’s popularity, as AniList’s do' })
+    expect(hype!.ratio).toBeCloseTo(1, 1)
+    expect(hype!.meter).toBeCloseTo(0.25, 1)
+  })
+
+  it('puts a list that ignores popularity at Hype-proof', async () => {
+    const { hype } = await load(hypeList((own) => 60 + own))
+    expect(hype).toMatchObject({ label: 'Hype-proof', line: 'A show’s popularity doesn’t move your score' })
+    expect(hype!.meter).toBeGreaterThan(0.6)
+  })
+
+  it('gives the Title its lead word', async () => {
+    expect((await load(hypeList((own) => 60 + own))).title.title).toMatch(/^The Hype-Proof /)
+    expect((await load(hypeList((own, lp) => 110 - 10 * lp + own))).title.title).toMatch(/^The Against-the-Grain /)
+  })
+
+  it('puts a list that goes against popularity at Against the grain, the meter at Own taste', async () => {
+    const { hype } = await load(hypeList((own, lp) => 110 - 10 * lp + own))
+    expect(hype).toMatchObject({ label: 'Against the grain', line: 'You score the less-known shows higher', meter: 1 })
+  })
+
+  it('puts a list that loves the big hits at Rides the hype, and one in between at Middle of the road', async () => {
+    expect((await load(hypeList((own, lp) => 10 + 15 * lp + own))).hype).toMatchObject({ label: 'Rides the hype', meter: 0 })
+    expect((await load(hypeList((own, lp) => 55 + 3 * lp + own))).hype).toMatchObject({ label: 'Middle of the road' })
+  })
+
+  it('names the popular hit the user liked least: lowest Gap at 150,000 popularity or more', async () => {
+    const list = hypeList((own) => 60 + own)
+    list.push(entry(500, 1, { meanScore: 85, popularity: 149_999 }), entry(501, 4, { meanScore: 85, popularity: 150_000 }), entry(502, 5, { meanScore: 85, popularity: 400_000 }))
+    expect((await load(list)).hype?.leastLikedHit?.mediaId).toBe(501)
+  })
+
+  it('never names a Hentai title as the Least liked hit', async () => {
+    const list = hypeList((own) => 60 + own)
+    list.push(entry(500, 1, { meanScore: 85, popularity: 300_000, genres: ['Hentai'] }), entry(501, 4, { meanScore: 85, popularity: 300_000 }))
+    expect((await load(list)).hype?.leastLikedHit?.mediaId).toBe(501)
+  })
+
+  it('has no Least liked hit when nothing is that popular', async () => {
+    const list = hypeList((own) => 60 + own).map((e) => ({ ...e, media: { ...e.media, popularity: Math.min(e.media.popularity!, 100_000) } }))
+    expect((await load(list)).hype).toMatchObject({ label: expect.any(String), leastLikedHit: null })
+  })
+
+  it('is left off under 100 Franchises with a popularity', async () => {
+    expect((await load(hypeList((own) => 60 + own, 99))).hype).toBeNull()
+    const noPopularity = hypeList((own) => 60 + own, 110).map((e, k) => (k < 15 ? { ...e, media: { ...e.media, popularity: null } } : e))
+    expect((await load(noPopularity)).hype).toBeNull()
+    expect((await load(hypeList((own) => 60 + own, 100))).hype).not.toBeNull()
+  })
+
+  it('is left off when the user’s scores don’t follow AniList’s at all', async () => {
+    expect((await load(hypeList((_own, lp) => 50 + ((Math.round(lp * 100) * 37) % 41) - 20))).hype).toBeNull()
+  })
+
+  it('is left off on a short list, with the rest of the card still there', async () => {
+    const result = await load(enough())
+    expect(result).toMatchObject({ hype: null, crew: [] })
   })
 })
 

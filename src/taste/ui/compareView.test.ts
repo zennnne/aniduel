@@ -39,7 +39,7 @@ function title(mediaId: number, english: string | null, score: number): TasteTit
 
 const STYLE: Style = { signature: null, scoring: 'In line with the crowd', decides: { heading: 'Sees it through', value: 'Finished everything' }, guilty: [] }
 
-const card = (userName: string): TasteCardLoad => ({ ok: true, result: { userName, avatar: null, top3: [], counted: [], scoredCount: 200, expectation: null, taste: null, bestFit: null, title: { title: 'The Steady Watcher', line: null }, style: STYLE } satisfies TasteCard })
+const card = (userName: string): TasteCardLoad => ({ ok: true, result: { userName, avatar: null, top3: [], counted: [], scoredCount: 200, expectation: null, taste: null, bestFit: null, title: { title: 'The Steady Watcher', line: null }, style: STYLE, crew: [], hype: null } satisfies TasteCard })
 const failed = (failure: ToolFailure): TasteCardLoad => ({ ok: false, failure })
 const match = (more: Partial<TasteMatch> = {}): TasteMatch => ({ percent: 63, sharedFranchises: 12, disagreeMost: null, ...more })
 const loaded = (compare: CompareLoad) => ({ load: { kind: 'loaded', pair, loaded: compare } as const })
