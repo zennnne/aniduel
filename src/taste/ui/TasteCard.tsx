@@ -8,11 +8,11 @@ import type { CardBox, CardModel, CardTop, CrewMember, HypeMeter, StyleItem } fr
 export const CARD_WIDTH = 1080
 export const CARD_HEIGHT = 1350
 
-/** The Top 3 fanned: where each cover sits and how it tilts, #1 in the middle and raised. */
+/** The Top 3 fanned as in the Pastel prototype: where each cover sits and how it tilts, #1 in the middle and raised. */
 const FAN = [
-  { left: 80, top: 30, rotate: -5 },
-  { left: 350, top: 12, rotate: 0 },
-  { left: 620, top: 30, rotate: 5 },
+  { left: 69, top: 12, rotate: -5 },
+  { left: 369, top: 0, rotate: 0 },
+  { left: 669, top: 12, rotate: 5 },
 ]
 
 /** Dark text on a light cover colour, white on a dark one, for a title shown without its cover. */
@@ -35,7 +35,11 @@ export function CardFrame({ card, cardRef }: { card: CardModel; cardRef?: Ref<HT
 }
 
 export function TasteCard({ card, style, ref }: { card: CardModel; style?: CSSProperties; ref?: Ref<HTMLElement> }) {
-  const [taste, ...pair] = ['taste', 'crew', 'hype'].flatMap((name) => card.boxes.filter((box) => box.name === name))
+  const box = (name: CardBox['name']) => card.boxes.find((b) => b.name === name)
+  const [taste, crew, hype] = [box('taste'), box('crew'), box('hype')]
+  // As in the prototype: Taste beyond expectation and Favourite crew share the first row, Versus the hype has the second
+  // to itself. A box that is left off lets its neighbour take the whole row, and a missing row closes up.
+  const rows = (taste || crew ? 1 : 0) + (hype ? 1 : 0)
   return (
     <article ref={ref} className="tc-card" style={style} aria-label={`${card.userName}’s Taste Card`}>
       <header className="tc-hd">
@@ -51,21 +55,19 @@ export function TasteCard({ card, style, ref }: { card: CardModel; style?: CSSPr
           <Cover key={top.pin} top={top} at={FAN[i]} />
         ))}
       </div>
-      {card.boxes.length > 0 && (
-        <div className="tc-grid">
-          {[taste, ...pair].filter(Boolean).map((box) => (
-            <Box key={box.name} box={box} wide={box.name === 'taste' || pair.length < 2} />
-          ))}
+      {rows > 0 && (
+        <div className={`tc-grid tc-rows${rows}`}>
+          {taste && <Box box={taste} wide={!crew} />}
+          {crew && <Box box={crew} wide={!taste} />}
+          {hype && <Box box={hype} wide />}
         </div>
       )}
       {card.style.length > 0 && (
         <section className="tc-sty">
           <div className="tc-k">Style</div>
-          <div className="tc-sg">
-            {card.style.map((item) => (
-              <Style key={item.heading} item={item} />
-            ))}
-          </div>
+          {card.style.map((item) => (
+            <Style key={item.heading} item={item} />
+          ))}
         </section>
       )}
       <footer className="tc-ft">AniDuel</footer>
@@ -94,7 +96,8 @@ function Box({ box, wide }: { box: CardBox; wide: boolean }) {
     <section className={`tc-bx tc-${box.name}${wide ? ' tc-wide' : ''}`}>
       <div className="tc-k">
         {box.heading}
-        <em className="tc-sub">{box.line}</em>
+        {/* Versus the hype says it in its band's own line instead, as in the prototype. */}
+        {!box.hype && <em className="tc-sub">{box.line}</em>}
       </div>
       {box.chips && (
         <div className="tc-chips">
@@ -116,41 +119,44 @@ function Box({ box, wide }: { box: CardBox; wide: boolean }) {
   )
 }
 
-/** Favourite crew: up to three people, each with their face (or initial), name and, in small text, their role. */
+/**
+ * Favourite crew as in the prototype: one line per person, the name in pink and the role faded after it. One or two
+ * people get bigger lines, so the box looks as full as it does with three.
+ */
 function Crew({ crew }: { crew: CrewMember[] }) {
   return (
-    <ul className="tc-crw">
+    <ul className={`tc-crw${crew.length < 3 ? ' tc-crw-few' : ''}`}>
       {crew.map((member) => (
         <li key={`${member.role} ${member.name}`}>
-          <span className="tc-face">
-            {member.image ? <img src={member.image} alt="" crossOrigin="anonymous" /> : member.name.charAt(0)}
-          </span>
-          <b>{member.name}</b>
-          <em className="tc-role">{member.role}</em>
+          <b>{member.name}</b> <span className="tc-role">{member.role}</span>
         </li>
       ))}
     </ul>
   )
 }
 
-/** Versus the hype: the band's label and line, a meter from Follows the crowd to Own taste, and the Least liked hit. */
+/** Versus the hype: the band's label and line on the left; the meter, its two ends and the Least liked hit on the right. */
 function Hype({ hype }: { hype: HypeMeter }) {
   return (
-    <div className="tc-hy">
-      <b className="tc-band">{hype.label}</b>
-      <em className="tc-sub">{hype.line}</em>
-      <div className="tc-mt">
-        <span className="tc-mk" style={{ left: `${hype.meter * 100}%` }} />
+    <div className="tc-hyr">
+      <div>
+        <b className="tc-band">{hype.label}</b>
+        <em className="tc-sub">{hype.line}</em>
       </div>
-      <div className="tc-ends">
-        <span>Follows the crowd</span>
-        <span>Own taste</span>
-      </div>
-      {hype.leastLikedHit && (
-        <div className="tc-hit">
-          Least liked hit: <b>{hype.leastLikedHit.name}</b>
+      <div>
+        <div className="tc-mt">
+          <span className="tc-mk" style={{ left: `${hype.meter * 100}%` }} />
         </div>
-      )}
+        <div className="tc-ends">
+          <span>Follows the crowd</span>
+          <span>Own taste</span>
+        </div>
+        {hype.leastLikedHit && (
+          <div className="tc-hit">
+            Least liked hit: <b>{hype.leastLikedHit.name}</b>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
