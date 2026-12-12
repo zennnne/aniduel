@@ -7,7 +7,7 @@ import type { TasteTitle } from './types.ts'
 const isAdultTitle = (title: TasteTitle) => title.genres.includes('Hentai')
 
 /** AniList's community score for a counted title (always there on one). */
-const crowdOf = (t: GapTitle) => t.title.meanScore ?? 0
+const crowdOf = (t: { title: TasteTitle }) => t.title.meanScore ?? 0
 
 /** Signature and Guilty pleasures come from the user's own top quarter of scores. */
 const OWN_TOP = 0.25
@@ -39,13 +39,18 @@ export type Style = {
   guilty: TasteTitle[]
 }
 
-export function styleOf(expectation: Expectation, watched: readonly TasteTitle[]): Style {
-  const signature = signatureOf(expectation)
+/**
+ * The Style items from the counted titles' Gaps and the watched titles' drops. With no Expectation (scores in fewer
+ * than 3 values) there are no Gaps, so Signature and Guilty pleasures are left off and Scoring reads the counted titles
+ * each as one.
+ */
+export function styleOf(expectation: Expectation | null, counted: readonly TasteTitle[], watched: readonly TasteTitle[]): Style {
+  const signature = expectation && signatureOf(expectation)
   return {
     signature: signature?.title ?? null,
-    scoring: scoringOf(expectation),
+    scoring: scoringOf(expectation?.titles ?? counted.map((title) => ({ title, score: title.score * 10, weight: 1 }))),
     decides: decidesOf(watched),
-    guilty: guiltyOf(expectation, signature),
+    guilty: expectation ? guiltyOf(expectation, signature) : [],
   }
 }
 
@@ -64,9 +69,9 @@ function signatureOf(expectation: Expectation): GapTitle | null {
   return best
 }
 
-function scoringOf(expectation: Expectation): ScoringBand {
-  const weight = expectation.titles.reduce((a, t) => a + t.weight, 0)
-  const diff = expectation.titles.reduce((a, t) => a + (t.score - crowdOf(t)) * t.weight, 0) / weight
+function scoringOf(titles: readonly Pick<GapTitle, 'title' | 'score' | 'weight'>[]): ScoringBand {
+  const weight = titles.reduce((a, t) => a + t.weight, 0)
+  const diff = titles.reduce((a, t) => a + (t.score - crowdOf(t)) * t.weight, 0) / weight
   if (diff <= -12) return 'Strict, well below the crowd'
   if (diff <= -5) return 'A bit stricter than the crowd'
   if (diff < 3) return 'In line with the crowd'

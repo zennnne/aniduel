@@ -23,8 +23,8 @@ export type TasteCard = {
   counted: TasteTitle[]
   /** Watched titles the user scored, whether or not AniList has a community score for them. */
   scoredCount: number
-  /** The user's score predicted from AniList's, and each counted title's Gap. */
-  expectation: Expectation
+  /** The user's score predicted from AniList's, and each counted title's Gap; null when the scores barely vary. */
+  expectation: Expectation | null
   /** Taste beyond expectation; null leaves the box off the card. */
   taste: TasteBox | null
   /** The Best fit Style line; null leaves it off. */
@@ -59,10 +59,9 @@ export function topThree(list: readonly TasteTitle[], favourites: readonly numbe
 }
 
 /**
- * Reads the user's list fresh (nothing is cached) and who they are. Fewer than MIN_COUNTED counted titles, or fewer than
- * MIN_DISTINCT_SCORES different scores among them (the Expectation's own floor), is the too-few-scored failure. A
- * token AniList refuses is dropped and the list read again without it, as on every AniLyze page. `onProgress` hears
- * how far the read has got.
+ * Reads the user's list fresh (nothing is cached) and who they are. Fewer than MIN_COUNTED counted titles is the
+ * too-few-scored failure. A token AniList refuses is dropped and the list read again without it, as on every AniLyze
+ * page. `onProgress` hears how far the read has got.
  */
 export function loadTasteCard(session: TasteSession, userName: string, onProgress?: OnProgress): Promise<TasteCardLoad> {
   return loadFresh(session, async (session): Promise<TasteCardLoad> => {
@@ -71,12 +70,11 @@ export function loadTasteCard(session: TasteSession, userName: string, onProgres
     const owner = await readListOwner(session, userName)
     const scored = list.filter((title) => isWatched(title) && title.score > 0)
     const counted = scored.filter((title) => title.meanScore !== null)
-    const expectation = counted.length < MIN_COUNTED ? null : expectationOf(counted)
-    // Too few counted titles, or too few different scores for a line to mean anything (#106): no card.
-    if (!expectation) return { ok: false, failure: { kind: 'too-few-scored', scored: counted.length } }
-    const taste = tasteBeyond(expectation)
-    const fit = bestFit(expectation)
-    const style = styleOf(expectation, list.filter(isWatched))
+    if (counted.length < MIN_COUNTED) return { ok: false, failure: { kind: 'too-few-scored', scored: counted.length } }
+    const expectation = expectationOf(counted)
+    const taste = expectation && tasteBeyond(expectation)
+    const fit = expectation && bestFit(expectation)
+    const style = styleOf(expectation, counted, list.filter(isWatched))
     const title = titleOf({
       hype: null,
       scoring: style.scoring,
@@ -84,7 +82,7 @@ export function loadTasteCard(session: TasteSession, userName: string, onProgres
       crew: [],
       above: taste?.above ?? [],
       fit: fit && { key: fit.groups[0].value, z: fit.groups[0].z },
-      lean: leanTags(expectation).map((chip) => ({ name: chip.name, mean: chip.gap, z: chip.z })),
+      lean: (expectation ? leanTags(expectation) : []).map((chip) => ({ name: chip.name, mean: chip.gap, z: chip.z })),
     })
     return {
       ok: true,

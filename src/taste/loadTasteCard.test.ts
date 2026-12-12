@@ -141,11 +141,11 @@ describe('loadTasteCard: the counted titles', () => {
     expect((await load(enough())).counted).toHaveLength(MIN_COUNTED)
   })
 
-  it(`needs at least ${MIN_DISTINCT_SCORES} different scores among them`, async () => {
-    const two = Array.from({ length: 30 }, (_, i) => entry(i + 1, i % 2 ? 10 : 9))
-    const { fetch } = fakeFetch(listChunk(false, two), favouritesPage(false, []))
-    expect(await loadTasteCard({ fetch, token: null }, 'zen')).toEqual({ ok: false, failure: { kind: 'too-few-scored', scored: 30 } })
-    expect(await load([...two, entry(50, 8)])).toBeTruthy()
+  it(`leaves off what needs Gaps when the scores take fewer than ${MIN_DISTINCT_SCORES} values, and reads the rest`, async () => {
+    const two = Array.from({ length: 30 }, (_, i) => entry(i + 1, i % 2 ? 10 : 9, { meanScore: 70 }))
+    const { style, title } = await load(two)
+    expect(style).toMatchObject({ signature: null, guilty: [], scoring: 'Generous, well above the crowd' })
+    expect(title.title).toBe('The Big-Hearted Watcher')
   })
 })
 
