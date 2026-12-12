@@ -236,10 +236,13 @@
 .tc-k .tc-sub {
   color: var(--tc-ink);
 }
+/* What sits under a box's heading takes the rest of the box and stands in its middle, so a box with little in it
+   looks balanced rather than half empty. */
 .tc-chips {
+  flex: 1;
   display: flex;
   flex-wrap: wrap;
-  align-content: flex-start;
+  align-content: center;
   gap: 8px;
   min-height: 0;
   overflow: hidden;
@@ -480,12 +483,22 @@
 
 /* Favourite crew and Versus the hype (#110), as in the prototype: crew as lines of text, the hype box in two columns. */
 .tc-crw {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
   list-style: none;
   margin: 0;
   padding: 0;
   font-size: 23px;
   line-height: 1.25;
   font-weight: 600;
+}
+.tc-crw-few {
+  gap: 10px;
+  font-size: 28px;
 }
 .tc-crw b {
   font-weight: 800;

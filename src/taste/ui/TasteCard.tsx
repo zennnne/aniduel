@@ -119,10 +119,13 @@ function Box({ box, wide }: { box: CardBox; wide: boolean }) {
   )
 }
 
-/** Favourite crew as in the prototype: one line per person, the name in pink and the role faded after it. */
+/**
+ * Favourite crew as in the prototype: one line per person, the name in pink and the role faded after it. One or two
+ * people get bigger lines, so the box looks as full as it does with three.
+ */
 function Crew({ crew }: { crew: CrewMember[] }) {
   return (
-    <ul className="tc-crw">
+    <ul className={`tc-crw${crew.length < 3 ? ' tc-crw-few' : ''}`}>
       {crew.map((member) => (
         <li key={`${member.role} ${member.name}`}>
           <b>{member.name}</b> <span className="tc-role">{member.role}</span>
