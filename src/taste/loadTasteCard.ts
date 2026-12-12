@@ -1,10 +1,12 @@
 // The Taste Card page's single entry point: reads a user's list and who they are from AniList, and works out what the
-// card shows. For now (#108) that is the header (name and avatar) and the Top 3; the boxes and the Style section come
-// with their own tickets, from the counted titles this returns.
+// card shows: the header (name and avatar), the Top 3 (#108), the user's Expectation and the boxes worked out from its
+// Gaps (#109 on: Taste beyond expectation, Best fit).
 import { readListOwner } from '../anilyze/listGateway.ts'
 import { loadFresh, type Loaded, type OnProgress } from '../anilyze/load.ts'
 import { rewatchesOf } from '../anilyze/types.ts'
+import { expectationOf, type Expectation } from './expectation.ts'
 import { MIN_COUNTED } from './numbers.ts'
+import { bestFit, tasteBeyond, type BestFit, type TasteBox } from './tasteBeyond.ts'
 import { readTasteList } from './tasteGateway.ts'
 import type { TasteSession, TasteTitle } from './types.ts'
 
@@ -18,6 +20,12 @@ export type TasteCard = {
   counted: TasteTitle[]
   /** Watched titles the user scored, whether or not AniList has a community score for them. */
   scoredCount: number
+  /** The user's score predicted from AniList's, and each counted title's Gap; null when the scores barely vary. */
+  expectation: Expectation | null
+  /** Taste beyond expectation; null leaves the box off the card. */
+  taste: TasteBox | null
+  /** The Best fit Style line; null leaves it off. */
+  bestFit: BestFit | null
 }
 
 export type TasteCardLoad = Loaded<TasteCard>
@@ -56,9 +64,19 @@ export function loadTasteCard(session: TasteSession, userName: string, onProgres
     const scored = list.filter((title) => isWatched(title) && title.score > 0)
     const counted = scored.filter((title) => title.meanScore !== null)
     if (counted.length < MIN_COUNTED) return { ok: false, failure: { kind: 'too-few-scored', scored: counted.length } }
+    const expectation = expectationOf(counted)
     return {
       ok: true,
-      result: { userName: owner.name, avatar: owner.avatar, top3: topThree(list, owner.favourites), counted, scoredCount: scored.length },
+      result: {
+        userName: owner.name,
+        avatar: owner.avatar,
+        top3: topThree(list, owner.favourites),
+        counted,
+        scoredCount: scored.length,
+        expectation,
+        taste: expectation && tasteBeyond(expectation),
+        bestFit: expectation && bestFit(expectation),
+      },
     }
   })
 }

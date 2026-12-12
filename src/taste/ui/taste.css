@@ -185,6 +185,26 @@
 .tc-k {
   font: 800 28px 'M PLUS Rounded 1c', sans-serif;
 }
+.tc-chips {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.tc-chip {
+  padding: 8px 20px;
+  border-radius: 999px;
+  border: 3px solid var(--tc-accent);
+  background: var(--tc-accent);
+  color: #fff;
+  font-weight: 800;
+}
+.tc-chip.tc-below {
+  border-style: dashed;
+  background: transparent;
+  color: var(--tc-ink);
+  border-color: rgb(33 50 58 / 0.55);
+}
 
 .tc-sty {
   flex: none;

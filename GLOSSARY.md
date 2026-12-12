@@ -189,3 +189,25 @@ _Avoid_: Staff, creator, episode director
 **Director Score**:
 A Director's number on Top Directors, worked out the way a Studio Score is from the Director's Votes and Love count. 0 is an average Director for this user. The page shows it as 0–5 hearts against the user's #1.
 _Avoid_: Director rating
+
+## Taste Card
+
+**Taste Card**:
+A tool in AniLyze that sums up one AniList user's taste on one shareable card: their Top 3, three boxes and a Style panel, each worked out from the list rather than read off AniList.
+_Avoid_: Profile card, stats card
+
+**Expectation**:
+The score a user would give a title going by AniList's mean score alone, on that user's own scale: a straight line of their scores on AniList's, fitted over their counted titles with each Franchise weighing as one. It takes out how strict or generous the user is. Never shown as a number.
+_Avoid_: Predicted score, expected rating
+
+**Gap**:
+A user's score for a title minus its Expectation, on 0-100. Above 0, they liked it more than AniList's fans would predict for them. A group's Gap (a genre's, a tag's, a format's) is the mean of its titles' Gaps, each Franchise weighing as one, and it reaches the card only on at least 8 Franchises and clear of chance.
+_Avoid_: Delta, residual (outside code and research)
+
+**Taste beyond expectation**:
+The Taste Card's first box: up to three genres and tags the user scores above their Expectation, and up to three below, clearest results only, ranked by Gap. Sensitive, adult and who-is-on-screen tags never show, and tags most people score below Expectation don't show on the below side.
+_Avoid_: Favourite genres, top tags
+
+**Best fit**:
+The Style item naming the one or two formats or sources (movies, originals, light novel adaptations…) whose titles sit clearly above the user's Expectation. Left off when none stands out, which is most lists.
+_Avoid_: Source and format fit, favourite format

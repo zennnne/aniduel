@@ -96,6 +96,20 @@ function Box({ box, wide }: { box: CardBox; wide: boolean }) {
         {box.heading}
         <em className="tc-sub">{box.line}</em>
       </div>
+      {box.chips && (
+        <div className="tc-chips">
+          {box.chips.above.map((name) => (
+            <span key={`a ${name}`} className="tc-chip">
+              {name}
+            </span>
+          ))}
+          {box.chips.below.map((name) => (
+            <span key={`b ${name}`} className="tc-chip tc-below">
+              {name}
+            </span>
+          ))}
+        </div>
+      )}
     </section>
   )
 }
