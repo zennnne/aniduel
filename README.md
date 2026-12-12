@@ -237,3 +237,4 @@ Key design decisions:
 - [ADR 0014](docs/adr/0014-custom-distribution-at-three-fixed-points.md): the Custom Distribution, shaped by three Quartile scores at fixed points of the Ranking, not by Band score ranges.
 - [ADR 0015](docs/adr/0015-top-studios-a-separate-page-in-the-same-repo.md): Top Studios is a separate page in the same repo, and its scoring is ported from the research prototype (v2.7 at first, v2.8 since 2026-11-04).
 - [ADR 0016](docs/adr/0016-anilyze-a-hub-with-its-tools-under-anilyze.md): AniLyze, a hub page with its tools under `/aniduel/anilyze/`; the old Top Studios path forwards for good.
+- [ADR 0017](docs/adr/0017-taste-card-png-made-in-the-browser.md): the Taste Card's PNG is made in the browser with html-to-image; AniList's pictures are read with CORS.
