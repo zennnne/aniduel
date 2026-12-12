@@ -12,7 +12,8 @@ import {
   type LoadState,
 } from '../../anilyze/ui/toolView.ts'
 import type { TasteCard, TasteCardLoad } from '../loadTasteCard.ts'
-import { FALLBACK_TITLE, SCORE_MORE_UNDER } from '../numbers.ts'
+import { SCORE_MORE_UNDER } from '../numbers.ts'
+import type { TasteTitle } from '../types.ts'
 import { TASTE_CARD } from '../tool.ts'
 
 export type TasteViewInput = {
@@ -100,19 +101,25 @@ function screenOf(load: LoadState<TasteCardLoad>, own: OwnName): TasteScreen {
   }
 }
 
+/** Guilty pleasures' words when none qualify on a list big enough to have expected some. */
+export const NO_GUILTY = 'None: you skip what the crowd skips'
+
+/** A title's name on the card: its English name where AniList has one. */
+const nameOf = (title: TasteTitle) => title.title.english ?? title.title.romaji
+
 /**
- * The card: the header and Top 3; Taste beyond expectation and Best fit when they found something, else left off (#109);
- * the boxes and Style items still to come as empty frames, and the fallback Title until the Title's own ticket.
+ * The card: the header with its Title, the Top 3, Taste beyond expectation when it found something (#109), the other
+ * boxes still to come as empty frames, and the Style section. A Style item with no result is left off.
  */
 export function cardOf(card: TasteCard): CardModel {
   return {
     userName: card.userName,
     avatar: card.avatar,
-    title: FALLBACK_TITLE,
-    titleLine: null,
+    title: card.title.title,
+    titleLine: card.title.line,
     top3: card.top3.map((title, i) => ({
       pin: i + 1,
-      name: title.title.english ?? title.title.romaji,
+      name: nameOf(title),
       cover: title.coverUrl,
       coverColor: title.coverColor,
       siteUrl: title.siteUrl,
@@ -122,11 +129,21 @@ export function cardOf(card: TasteCard): CardModel {
       if (!card.taste) return []
       return [{ ...box, chips: { above: card.taste.above.map((chip) => chip.name), below: card.taste.below.map((chip) => chip.name) } }]
     }),
-    style: STYLE.flatMap((item): StyleItem[] => {
-      if (item.heading !== 'Best fit') return [{ ...item, value: null }]
-      return card.bestFit ? [{ ...item, value: card.bestFit.words }] : []
-    }),
+    style: styleItems(card),
   }
+}
+
+function styleItems({ style, counted, bestFit: fit }: TasteCard): StyleItem[] {
+  const [signature, scoring, decides, guilty, bestFit] = STYLE
+  const guiltyValue = style.guilty.length ? style.guilty.map(nameOf).join(' · ') : counted.length >= SCORE_MORE_UNDER ? NO_GUILTY : null
+  const items: (StyleItem | null)[] = [
+    style.signature && { ...signature, value: nameOf(style.signature) },
+    { ...scoring, value: style.scoring },
+    { ...decides, heading: style.decides.heading, value: style.decides.value },
+    guiltyValue === null ? null : { ...guilty, value: guiltyValue },
+    fit && { ...bestFit, value: fit.words },
+  ]
+  return items.filter((item): item is StyleItem => item !== null)
 }
 
 /** Under SCORE_MORE_UNDER scored titles, the card reads only so much (#106): the line says how many more would help. */

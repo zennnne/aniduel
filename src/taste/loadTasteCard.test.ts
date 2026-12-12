@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { loadTasteCard, type TasteCard, type TasteCardLoad } from './loadTasteCard.ts'
+import { MIN_DISTINCT_SCORES } from './expectation.ts'
 import { MIN_COUNTED } from './numbers.ts'
 
 type Call = { init: RequestInit; body: { query: string; variables: Record<string, unknown> } }
@@ -17,7 +18,19 @@ function fakeFetch(...responses: Canned[]) {
   return { fetch: fetch as typeof globalThis.fetch, calls }
 }
 
-type EntryOptions = { status?: string; repeat?: number; meanScore?: number | null }
+type EntryOptions = {
+  status?: string
+  repeat?: number
+  meanScore?: number | null
+  progress?: number
+  episodes?: number | null
+  genres?: string[]
+  /** Ids of the titles this one is a sequel of. */
+  sequelOf?: number[]
+  format?: string
+  /** Tags at rank 80 in place of the default Iyashikei. */
+  tags?: string[]
+}
 
 // One entry the way AniList's MediaListCollection returns it with Taste Card's fields; `score` on the 10-point scale.
 function entry(mediaId: number, score: number, options: EntryOptions = {}) {
@@ -25,7 +38,7 @@ function entry(mediaId: number, score: number, options: EntryOptions = {}) {
     mediaId,
     status: options.status ?? 'COMPLETED',
     score,
-    progress: 12,
+    progress: options.progress ?? 12,
     repeat: options.repeat ?? 0,
     media: {
       id: mediaId,
@@ -33,13 +46,21 @@ function entry(mediaId: number, score: number, options: EntryOptions = {}) {
       coverImage: { large: `https://img/${mediaId}.jpg`, color: '#e4a15d' },
       bannerImage: null,
       siteUrl: `https://anilist.co/anime/${mediaId}`,
-      episodes: 12,
+      episodes: options.episodes === undefined ? 12 : options.episodes,
       duration: 24,
       meanScore: options.meanScore === undefined ? 70 : options.meanScore,
       popularity: 1000,
-      genres: ['Drama'],
-      tags: [{ name: 'Iyashikei', rank: 80, category: 'Theme-Slice of Life', isAdult: false, isMediaSpoiler: false, isGeneralSpoiler: false }],
-      format: 'TV',
+      genres: options.genres ?? ['Drama'],
+      relations: { edges: (options.sequelOf ?? []).map((id) => ({ relationType: 'PREQUEL', node: { id } })) },
+      tags: (options.tags ?? ['Iyashikei']).map((name) => ({
+        name,
+        rank: 80,
+        category: 'Theme-Slice of Life',
+        isAdult: false,
+        isMediaSpoiler: false,
+        isGeneralSpoiler: false,
+      })),
+      format: options.format ?? 'TV',
       source: 'MANGA',
       staff: { edges: [] },
     },
@@ -118,6 +139,13 @@ describe('loadTasteCard: the counted titles', () => {
     const { fetch } = fakeFetch(listChunk(false, [...short, entry(50, 8, { meanScore: null })]), favouritesPage(false, []))
     expect(await loadTasteCard({ fetch, token: null }, 'zen')).toEqual({ ok: false, failure: { kind: 'too-few-scored', scored: MIN_COUNTED - 1 } })
     expect((await load(enough())).counted).toHaveLength(MIN_COUNTED)
+  })
+
+  it(`leaves off what needs Gaps when the scores take fewer than ${MIN_DISTINCT_SCORES} values, and reads the rest`, async () => {
+    const two = Array.from({ length: 30 }, (_, i) => entry(i + 1, i % 2 ? 10 : 9, { meanScore: 70 }))
+    const { style, title } = await load(two)
+    expect(style).toMatchObject({ signature: null, guilty: [], scoring: 'Generous, well above the crowd' })
+    expect(title.title).toBe('The Big-Hearted Watcher')
   })
 })
 
@@ -206,5 +234,146 @@ describe('loadTasteCard: a token AniList refuses', () => {
     const privateUser = { status: 401, json: { data: { MediaListCollection: null }, errors: [{ message: 'Private User', status: 401 }] } }
     const { fetch } = fakeFetch(refused, privateUser)
     expect(await loadTasteCard({ fetch, token: 'old' }, 'zen')).toEqual({ ok: false, failure: { kind: 'private-list' } })
+  })
+})
+
+/**
+ * A list on a straight line: `count` titles AniList scores 50, 51, … and the user scores `shift` points off it (0-100),
+ * so every Gap is about 0 and a title a test adds stands out. Ids from 1000.
+ */
+const onTheLine = (count: number, shift = 0) =>
+  Array.from({ length: count }, (_, i) => entry(1000 + i, (50 + i + shift) / 10, { meanScore: 50 + i }))
+
+const names = (titles: readonly { mediaId: number }[]) => titles.map((title) => title.mediaId)
+
+describe('loadTasteCard: Signature', () => {
+  it('is the title furthest above Expectation among the user’s own top quarter', async () => {
+    // 101 is further above Expectation but sits low on the user's own scale; 102 is adult and never named.
+    const list = [
+      ...onTheLine(40),
+      entry(100, 8.5, { meanScore: 60 }),
+      entry(101, 7.5, { meanScore: 30 }),
+      entry(102, 8.9, { meanScore: 45, genres: ['Hentai'] }),
+    ]
+    expect((await load(list)).style.signature?.mediaId).toBe(100)
+  })
+
+  it('is the same for a strict and a generous scorer with the same taste', async () => {
+    const strict = [...onTheLine(40, -15), entry(100, 7, { meanScore: 60 }), entry(101, 5.5, { meanScore: 40 })]
+    const generous = [...onTheLine(40, 10), entry(100, 9.5, { meanScore: 60 }), entry(101, 8, { meanScore: 40 })]
+    expect((await load(strict)).style.signature?.mediaId).toBe(100)
+    expect((await load(generous)).style.signature?.mediaId).toBe(100)
+  })
+
+  it('is left off when every title in the top quarter is adult', async () => {
+    const list = [...enough(), ...Array.from({ length: 7 }, (_, i) => entry(100 + i, 9, { genres: ['Hentai'] }))]
+    expect((await load(list)).style.signature).toBeNull()
+  })
+})
+
+describe('loadTasteCard: Scoring', () => {
+  it.each([
+    [-15, 'Strict, well below the crowd'],
+    [-8, 'A bit stricter than the crowd'],
+    [0, 'In line with the crowd'],
+    [5, 'A bit kinder than the crowd'],
+    [15, 'Generous, well above the crowd'],
+  ])('reads %i points against AniList as “%s”', async (shift, words) => {
+    expect((await load(onTheLine(30, shift))).style.scoring).toBe(words)
+  })
+})
+
+describe('loadTasteCard: Decides fast', () => {
+  const drop = (mediaId: number, progress: number, episodes: number | null = 12) =>
+    entry(mediaId, 0, { status: 'DROPPED', progress, episodes })
+  const decides = async (drops: unknown[]) => (await load([...enough(), ...drops])).style.decides
+
+  it('says “Finished everything” when the user has dropped nothing', async () => {
+    expect(await decides([])).toEqual({ heading: 'Sees it through', value: 'Finished everything' })
+  })
+
+  it('says the user rarely drops a show under 5 drops, not counting shows of 4 episodes or fewer', async () => {
+    const drops = [drop(100, 1), drop(101, 2), drop(102, 2), drop(103, 1), drop(104, 1, 4)]
+    expect(await decides(drops)).toEqual({ heading: 'Sees it through', value: 'Rarely drops a show' })
+  })
+
+  it('gives the episode by which three quarters of the drops happened', async () => {
+    const drops = [drop(100, 1), drop(101, 2), drop(102, 0), drop(103, 3), drop(104, 10, null)]
+    expect(await decides(drops)).toEqual({ heading: 'Decides fast', value: 'Drops by episode 3' })
+  })
+
+  it.each([
+    [5, { heading: 'Gives it time', value: 'Drops around episode 5' }],
+    [7, { heading: 'Holds on long', value: 'Drops around episode 7' }],
+    [10, { heading: 'Holds on long', value: 'Drops after episode 9' }],
+  ])('heads it by how long the user holds on (episode %i)', async (episode, words) => {
+    expect(await decides([100, 101, 102, 103, 104].map((id) => drop(id, episode)))).toEqual(words)
+  })
+})
+
+describe('loadTasteCard: Guilty pleasures', () => {
+  // AniList scores all of these under 70 and the user scores them among their top quarter. 1 is the Signature; 2 is
+  // its sequel; 4 and 5 are one Franchise; 8 is adult; 9 the crowd scores high.
+  const guiltyList = () => [
+    ...onTheLine(40),
+    entry(1, 9.9, { meanScore: 45 }),
+    entry(2, 9.8, { meanScore: 50, sequelOf: [1] }),
+    entry(3, 9.7, { meanScore: 55 }),
+    entry(4, 9.6, { meanScore: 58 }),
+    entry(5, 9.6, { meanScore: 56, sequelOf: [4] }),
+    entry(6, 9.4, { meanScore: 62 }),
+    entry(7, 9.3, { meanScore: 66 }),
+    entry(8, 9.9, { meanScore: 44, genres: ['Hentai'] }),
+    entry(9, 10, { meanScore: 85 }),
+  ]
+
+  it('are at most 3, furthest above Expectation first, one per Franchise, never the Signature or its Franchise', async () => {
+    const { style } = await load(guiltyList())
+    expect(style.signature?.mediaId).toBe(1)
+    expect(names(style.guilty)).toEqual([3, 5, 6])
+  })
+
+  it('are none when the crowd likes everything the user loves', async () => {
+    expect((await load(onTheLine(40))).style.guilty).toEqual([])
+  })
+})
+
+describe('loadTasteCard: the Title', () => {
+  const drop = (mediaId: number, progress: number) => entry(mediaId, 0, { status: 'DROPPED', progress })
+  const titled = async (list: unknown[]) => (await load(list)).title
+
+  it('leads with Scoring when it is strict or generous', async () => {
+    expect(await titled(onTheLine(30, -15))).toEqual({ title: 'The Hard-to-Please Watcher', line: 'Few shows earn your top scores.' })
+    expect(await titled(onTheLine(30, 15))).toEqual({ title: 'The Big-Hearted Watcher', line: 'You give shows the benefit of the doubt.' })
+  })
+
+  it('then with how soon the user drops', async () => {
+    expect((await titled(onTheLine(30))).title).toBe('The Never-Quit Watcher')
+    const quick = [...onTheLine(30), ...[100, 101, 102, 103, 104].map((id) => drop(id, 2))]
+    expect(await titled(quick)).toEqual({ title: 'The Quick-Draw Watcher', line: 'You know in a few episodes.' })
+  })
+
+  it('takes its noun from what the card found, here Best fit', async () => {
+    const movies = Array.from({ length: 10 }, (_, i) => entry(100 + i, (60 + i * 2 + 15) / 10, { meanScore: 60 + i * 2, format: 'MOVIE' }))
+    const { title, bestFit } = await load([...onTheLine(40), ...movies])
+    expect(bestFit?.groups[0].value).toBe('MOVIE')
+    expect(title).toEqual({ title: 'The Never-Quit Big-Screen Buff', line: 'You see almost everything through; movies bring out your best scores.' })
+  })
+
+  it('leans on a tag that stands out only at the Title’s looser bar when no box found anything', async () => {
+    // Gaps of ±6 around the line, and ten Mecha shows a little above it: not clear enough for a chip.
+    const noisy = Array.from({ length: 40 }, (_, i) => entry(1000 + i, (50 + i + (i % 2 ? 6 : -6)) / 10, { meanScore: 50 + i }))
+    const mecha = Array.from({ length: 10 }, (_, i) => entry(100 + i, (55 + i * 3 + 4) / 10, { meanScore: 55 + i * 3, tags: ['Mecha'] }))
+    const { title, taste, bestFit } = await load([...noisy, ...mecha])
+    expect({ taste, bestFit }).toEqual({ taste: null, bestFit: null })
+    expect(title.title).toBe('The Never-Quit Mecha Pilot')
+  })
+
+  it('falls back to The Steady Watcher when nothing stands out', async () => {
+    const steady = [...onTheLine(30), ...[100, 101, 102, 103, 104].map((id) => drop(id, 5))]
+    expect(await titled(steady)).toEqual({
+      title: 'The Steady Watcher',
+      line: 'Your scores follow the crowd’s, and no kind of show stands out.',
+    })
   })
 })

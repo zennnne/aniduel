@@ -193,8 +193,12 @@ _Avoid_: Director rating
 ## Taste Card
 
 **Taste Card**:
-A tool in AniLyze that sums up one AniList user's taste on one shareable card: their Top 3, three boxes and a Style panel, each worked out from the list rather than read off AniList.
+A tool in AniLyze that sums up one AniList user's taste on one shareable card: a Title, their Top 3, three boxes and a Style panel, each worked out from the list rather than read off AniList.
 _Avoid_: Profile card, stats card
+
+**Counted title**:
+A Watched title on the user's list with both the user's score and AniList's community score. Taste Card reads only these and needs at least 20 of them; when their scores take fewer than 3 values there is no Expectation, and whatever needs Gaps is left off. Each title of a Franchise (sequel and prequel links among the counted titles) counts 1/n of its Franchise of n.
+_Avoid_: Scored title (an unscored-by-AniList title is scored but not counted)
 
 **Expectation**:
 The score a user would give a title going by AniList's mean score alone, on that user's own scale: a straight line of their scores on AniList's, fitted over their counted titles with each Franchise weighing as one. It takes out how strict or generous the user is. Never shown as a number.
@@ -211,3 +215,27 @@ _Avoid_: Favourite genres, top tags
 **Best fit**:
 The Style item naming the one or two formats or sources (movies, originals, light novel adaptations…) whose titles sit clearly above the user's Expectation. Left off when none stands out, which is most lists.
 _Avoid_: Source and format fit, favourite format
+
+**Title** (Taste Card's):
+The nickname at the top of the card, "The" + a lead word + a noun from fixed rules over the card's own findings, with one thin sentence saying what it means. With nothing to go on it is The Steady Watcher.
+_Avoid_: Nickname, badge, rank
+
+**Style**:
+The card's row of five small findings, each with a thin line saying what it measures: Signature, Scoring, Decides fast, Guilty pleasures and Best fit. An item with no clear result is left off.
+_Avoid_: Stats, traits
+
+**Signature**:
+The title furthest above its Expectation among those the user scored in their own top quarter. Never a Hentai title.
+_Avoid_: Favourite, top pick
+
+**Scoring**:
+How the user's scores sit against AniList's on the same titles, in fixed words from "Strict, well below the crowd" to "Generous, well above the crowd".
+_Avoid_: Strictness, harshness
+
+**Decides fast**:
+How soon the user drops a show: the episode by which three quarters of their drops happened, counting only shows longer than 4 episodes and needing at least 5 such drops. Its heading follows the result (Decides fast, Gives it time, Holds on long, Sees it through).
+_Avoid_: Drop rate
+
+**Guilty pleasures**:
+Up to 3 titles AniList scores under 70 that sit in the user's own top quarter of scores, furthest above Expectation first, one per Franchise, never the Signature or its Franchise.
+_Avoid_: Hidden gems, underrated

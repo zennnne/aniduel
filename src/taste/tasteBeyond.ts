@@ -70,6 +70,23 @@ export function tasteBeyond(expectation: Expectation): TasteBox | null {
   return above.length || below.length ? { above, below } : null
 }
 
+/** How clearly a genre or tag must stand out for the Title alone to lean on it, never shown (#107). */
+export const TITLE_LEAN_Z = 1.5
+
+/**
+ * The genres and tags above the user's Expectation at the Title's looser bar: on at least GROUP_MIN_FRANCHISES
+ * Franchises with z at least TITLE_LEAN_Z, blocked ones out. Only the Title reads these, when no box found anything.
+ */
+export function leanTags(expectation: Expectation): TasteChip[] {
+  const lean: TasteChip[] = []
+  for (const [key, stat] of groupsBy(expectation, tasteKeys)) {
+    if (stat.franchises < GROUP_MIN_FRANCHISES || stat.z < TITLE_LEAN_Z) continue
+    const [kind, name] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)]
+    lean.push({ kind: kind as TasteChip['kind'], name, ...stat })
+  }
+  return lean
+}
+
 /** The formats Best fit weighs, in plain words; Specials, music videos and commercials don't count. */
 export const FORMAT_WORDS: Readonly<Record<string, string>> = {
   TV: 'TV series',

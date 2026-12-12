@@ -1,13 +1,16 @@
 // The Taste Card page's single entry point: reads a user's list and who they are from AniList, and works out what the
-// card shows: the header (name and avatar), the Top 3 (#108), the user's Expectation and the boxes worked out from its
-// Gaps (#109 on: Taste beyond expectation, Best fit).
+// card shows: the header (name, avatar and Title), the Top 3 (#108), the user's Expectation, the boxes worked out from
+// its Gaps (#109 on: Taste beyond expectation) and the Style section (Signature, Scoring, Decides fast and Guilty
+// pleasures from #111, Best fit from #109).
 import { readListOwner } from '../anilyze/listGateway.ts'
 import { loadFresh, type Loaded, type OnProgress } from '../anilyze/load.ts'
 import { rewatchesOf } from '../anilyze/types.ts'
 import { expectationOf, type Expectation } from './expectation.ts'
 import { MIN_COUNTED } from './numbers.ts'
-import { bestFit, tasteBeyond, type BestFit, type TasteBox } from './tasteBeyond.ts'
+import { styleOf, type Style } from './style.ts'
+import { bestFit, leanTags, tasteBeyond, type BestFit, type TasteBox } from './tasteBeyond.ts'
 import { readTasteList } from './tasteGateway.ts'
+import { titleOf, type CardTitle } from './title.ts'
 import type { TasteSession, TasteTitle } from './types.ts'
 
 export type TasteCard = {
@@ -26,6 +29,10 @@ export type TasteCard = {
   taste: TasteBox | null
   /** The Best fit Style line; null leaves it off. */
   bestFit: BestFit | null
+  /** The Title and the thin sentence under it. */
+  title: CardTitle
+  /** Signature, Scoring, Decides fast and Guilty pleasures. */
+  style: Style
 }
 
 export type TasteCardLoad = Loaded<TasteCard>
@@ -65,6 +72,18 @@ export function loadTasteCard(session: TasteSession, userName: string, onProgres
     const counted = scored.filter((title) => title.meanScore !== null)
     if (counted.length < MIN_COUNTED) return { ok: false, failure: { kind: 'too-few-scored', scored: counted.length } }
     const expectation = expectationOf(counted)
+    const taste = expectation && tasteBeyond(expectation)
+    const fit = expectation && bestFit(expectation)
+    const style = styleOf(expectation, counted, list.filter(isWatched))
+    const title = titleOf({
+      hype: null,
+      scoring: style.scoring,
+      decides: style.decides.heading,
+      crew: [],
+      above: taste?.above ?? [],
+      fit: fit && { key: fit.groups[0].value, z: fit.groups[0].z },
+      lean: (expectation ? leanTags(expectation) : []).map((chip) => ({ name: chip.name, mean: chip.gap, z: chip.z })),
+    })
     return {
       ok: true,
       result: {
@@ -74,8 +93,10 @@ export function loadTasteCard(session: TasteSession, userName: string, onProgres
         counted,
         scoredCount: scored.length,
         expectation,
-        taste: expectation && tasteBeyond(expectation),
-        bestFit: expectation && bestFit(expectation),
+        taste,
+        bestFit: fit,
+        title,
+        style,
       },
     }
   })

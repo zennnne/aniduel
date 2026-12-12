@@ -46,6 +46,7 @@ describe('the production bundle', () => {
     expect(code).not.toContain('Mob Psycho') // the fake's fixed list
     expect(code).not.toContain('Aniplex') // and its studios
     expect(code).not.toContain('f7c6d9') // and Fake Zen's drawn avatar
+    expect(code).not.toContain('Kusuriya no Hitorigoto') // and Taste Card's fake sources (VISUAL_NOVEL is now a real Title word)
   }, 60_000)
 
   it('gives each page its own title, description and link preview, and the old path Top Studios’ (#94, #102, #103, #108)', async () => {
